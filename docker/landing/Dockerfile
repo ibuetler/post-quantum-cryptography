@@ -1,12 +1,11 @@
-# Landing page for the PQC lab: context and links to the test environments (Apache, later NGINX, ...).
+# Landing page for the PQC lab: context and links to the test environments.
 # Plain HTTP on port 80; TLS is terminated by the reverse proxy in front (Traefik).
-# Build context is ./docker so the page can reuse the lab stylesheet from docker/apache.
+# Build context is ./docker so the page reuses the stylesheet and icons from docker/common.
 FROM nginx:1-alpine
 
 COPY landing/nginx.conf /etc/nginx/conf.d/default.conf
+COPY common/htdocs/ /usr/share/nginx/html/
 COPY landing/htdocs/ /usr/share/nginx/html/
-COPY apache/htdocs/assets/lab.css /usr/share/nginx/html/assets/lab.css
-COPY apache/htdocs/favicon.ico apache/htdocs/favicon.svg apache/htdocs/apple-touch-icon.png /usr/share/nginx/html/
 
 EXPOSE 80
 

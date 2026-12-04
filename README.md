@@ -13,16 +13,16 @@ concrete, tested settings that an operator can apply and verify.
 internet. The landing page explains the background and links to every test environment;
 each environment runs the same four hardening profiles:
 
-| Profile | Apache httpd | Browsers |
-|---------|--------------|----------|
-| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://post-quantum-crypto.hacking-lab.com:9443/) | yes |
-| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://post-quantum-crypto.hacking-lab.com:9444/) | yes |
-| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://post-quantum-crypto.hacking-lab.com:9445/) | no, needs OpenSSL ≥ 3.5 |
-| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://post-quantum-crypto.hacking-lab.com:9446/) | no, needs OpenSSL ≥ 3.5 |
+| Profile | Apache httpd | NGINX | Browsers |
+|---------|--------------|-------|----------|
+| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://post-quantum-crypto.hacking-lab.com:9443/) | [:9453](https://post-quantum-crypto.hacking-lab.com:9453/) | yes |
+| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://post-quantum-crypto.hacking-lab.com:9444/) | [:9454](https://post-quantum-crypto.hacking-lab.com:9454/) | yes |
+| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://post-quantum-crypto.hacking-lab.com:9445/) | [:9455](https://post-quantum-crypto.hacking-lab.com:9455/) | no, needs OpenSSL ≥ 3.5 |
+| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://post-quantum-crypto.hacking-lab.com:9446/) | [:9456](https://post-quantum-crypto.hacking-lab.com:9456/) | no, needs OpenSSL ≥ 3.5 |
 
-[Compare profiles](https://post-quantum-crypto.hacking-lab.com:9443/compare.shtml) ·
-[Apache configuration](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) ·
-NGINX, Traefik, HAProxy and Caddy follow.
+Compare profiles: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/compare.shtml) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/compare.shtml) ·
+Configuration: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/config.shtml?profile=b) ·
+Traefik, HAProxy and Caddy follow.
 
 The test servers use the self-signed lab CA, so browsers warn on the first visit. Download the CA
 from the landing page ([`ca-p384.crt`](https://post-quantum-crypto.hacking-lab.com/ca/ca-p384.crt) for A–C,
@@ -48,8 +48,10 @@ Look for `Negotiated TLS1.3 group: X25519MLKEM768`; with `-groups X25519` the sa
 ├── docker-compose.traefik.yml  # optional: publish the landing page through Traefik
 ├── docker/
 │   ├── tools/           # lab PKI generator + handshake test matrix (OpenSSL 3.5)
+│   ├── common/          # stylesheet, scripts and icons shared by all lab pages
 │   ├── landing/         # landing page (nginx, port 80) linking all test environments
-│   └── apache/          # Apache httpd with profiles A, B, C, D + status/config/compare pages
+│   ├── apache/          # Apache httpd, profiles A–D on 9443–9446 + status/config/compare pages
+│   └── nginx/           # NGINX, profiles A–D on 9453–9456 + status/config/compare pages
 ├── YYYY-MM-DD/          # source documents, filed by the date they were collected
 │   └── <document>.pdf
 └── recommendations/     # one file per product
@@ -79,22 +81,28 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 | https://localhost:9444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
 | https://localhost:9445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
 | https://localhost:9446 | Apache | D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
+| https://localhost:9453 … 9456 | NGINX | the same profiles A – D |
 
-Each page shows the TLS details of your own connection (protocol, cipher suite, certificate
-actually served, OpenSSL version) from Apache's `mod_ssl` variables. `mod_ssl` cannot report the
-key exchange group, so check that in the browser's DevTools or with `openssl s_client`.
-Each profile's menu also links to its **Apache configuration** page
-(https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`), which shows the running `<VirtualHost>`
-block with the PQC directives highlighted and explained. It is extracted from the config at image build.
-**Compare profiles** (https://localhost:9443/compare.shtml) puts A, B, C and D side by side and
+Each page shows the TLS details of your own connection (protocol, cipher suite, OpenSSL version).
+Apache's `mod_ssl` cannot report the key exchange group, so the Apache page derives it from the
+profile; NGINX reports it in `$ssl_curve`, so the NGINX page shows the group that was actually negotiated.
+Each profile's menu also links to its **configuration** page
+(https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`; NGINX on 9453), which shows the running
+`<VirtualHost>` or `server {}` block with the PQC directives highlighted and explained. It is extracted from the config at image build.
+**Compare profiles** (https://localhost:9443/compare.shtml, NGINX: :9453) puts A, B, C and D side by side and
 highlights every setting that differs. File names on these pages link to the files in this repository,
 and the PQC Lab logo leads back to the landing page.
 
-Run the handshake test matrix (27 cases: expected groups and signature algorithms where a profile
-should connect, rejections where it shouldn't; exit code = number of failures):
+Run the handshake test matrix (27 cases per product: expected groups and signature algorithms where a
+profile should connect, rejections where it shouldn't; for NGINX also that the status page shows the
+negotiated group; exit code = number of failures):
 
 ```bash
 docker compose run --rm test
+```
+
+```bash
+docker compose run --rm test nginx
 ```
 
 Try it yourself with the bundled OpenSSL 3.5 client:
@@ -135,7 +143,7 @@ Then recreate the PKI so the certificate carries the hostname, and start:
 docker compose run --rm pki --force && docker compose up -d --build
 ```
 
-Open ports 9443–9446/tcp in the host firewall. The test servers still use the self-signed lab CA,
+Open ports 9443–9446/tcp (Apache) and 9453–9456/tcp (NGINX) in the host firewall. The test servers still use the self-signed lab CA,
 so clients need `ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
 distribute the CA key, and never use the lab PKI for anything but testing.
 
@@ -162,7 +170,7 @@ Other commands:
 
 ```bash
 docker compose run --rm pki --force && docker compose restart   # new PKI
-docker compose logs -f apache                                    # server logs
+docker compose logs -f apache nginx                              # server logs
 docker compose down                                              # stop
 ```
 
@@ -250,7 +258,7 @@ Every recommendation should cite its source and say which version it was tested 
 | Product | Recommendation | Tested | Lab |
 |---------|----------------|--------|-----|
 | Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 9443–9446 · [live](https://post-quantum-crypto.hacking-lab.com:9443/) |
-| NGINX | planned | – | – |
+| NGINX | [recommendations/nginx.md](recommendations/nginx.md) | 1.31.10 / OpenSSL 3.5.9 | ports 9453–9456 · [live](https://post-quantum-crypto.hacking-lab.com:9453/) |
 | Traefik | planned | – | – |
 | HAProxy | planned | – | – |
 | Caddy | planned | – | – |

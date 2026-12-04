@@ -1,7 +1,9 @@
-// PQC lab: profile menus and config highlighting.
+// PQC lab: profile menus and config highlighting. Shared by all products; the product specifics
+// (ports, directive names) come from /assets/product.js (window.PQC_PRODUCT).
 (function () {
-  // Config pages are always served from Profile A's port: browsers cannot connect to B and C.
-  var CONFIG_PORT = '9443';
+  var PRODUCT = window.PQC_PRODUCT || {};
+  // Config and compare pages are always served from Profile A's port: browsers cannot connect to C and D.
+  var CONFIG_PORT = PRODUCT.configPort || location.port;
   var host = location.hostname;
   var params = new URLSearchParams(location.search);
   var onConfig = location.pathname.indexOf('/config') === 0;
@@ -45,8 +47,8 @@
     if (e.key === 'Escape') document.querySelectorAll('.menu[open]').forEach(function (m) { m.open = false; m.querySelector('summary').focus(); });
   });
 
-  // Config highlighting: comments, directives, <VirtualHost> tags; PQC-relevant lines get a marker.
-  var PQC = /^(SSLProtocol|SSLCipherSuite|SSLOpenSSLConfCmd|SSLCertificateFile|SSLCertificateKeyFile|SSLHonorCipherOrder|SSLSessionTickets)$/;
+  // Config highlighting: comments, directives, blocks (<VirtualHost>, server {, }); PQC-relevant lines get a marker.
+  var PQC = new RegExp('^(' + (PRODUCT.pqcDirectives || []).join('|') + ')$');
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   document.querySelectorAll('pre.config').forEach(function (pre) {
     var text = pre.textContent.replace(/^\n+|\s+$/g, '');
@@ -55,7 +57,7 @@
       var m = line.match(/^(\s*)(\S+)(.*)$/);
       if (!m) return '<span class="ln"> </span>';
       if (m[2].charAt(0) === '#') return '<span class="ln"><span class="c">' + esc(line) + '</span></span>';
-      if (m[2].charAt(0) === '<') return '<span class="ln">' + m[1] + '<span class="t">' + esc(m[2] + m[3]) + '</span></span>';
+      if (m[2].charAt(0) === '<' || m[2] === '}' || /\{\s*$/.test(line)) return '<span class="ln">' + m[1] + '<span class="t">' + esc(m[2] + m[3]) + '</span></span>';
       return '<span class="ln' + (PQC.test(m[2]) ? ' pqc' : '') + '">' + m[1] + '<span class="d">' + esc(m[2]) + '</span>' + esc(m[3]) + '</span>';
     }).join('');
   });
@@ -67,6 +69,9 @@
       });
     });
   });
+
+  // Host names in example commands
+  document.querySelectorAll('.host').forEach(function (el) { el.textContent = host; });
 
   // Amber status dot for anything older than TLS 1.3.
   var proto = document.getElementById('proto');

@@ -14,7 +14,7 @@
   .section-title { font-size: 26px; font-weight: 600; letter-spacing: -.6px; margin: 56px 0 6px; scroll-margin-top: 20px; }
   .section-intro { color: var(--muted); max-width: 720px; margin: 0 0 20px; font-size: 15px; }
 
-  .envs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .envs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
   .env { padding: 22px 24px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 16px; background: var(--panel); min-width: 0; }
   .env.live { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 7%, transparent); }

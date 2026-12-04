@@ -6,7 +6,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 COPY generate-pki.sh /usr/local/bin/generate-pki
-COPY test-apache.sh  /usr/local/bin/test-apache
-RUN chmod 755 /usr/local/bin/generate-pki /usr/local/bin/test-apache
+COPY test-profiles.sh /usr/local/bin/test-profiles
+RUN chmod 755 /usr/local/bin/generate-pki /usr/local/bin/test-profiles
 
 CMD ["generate-pki"]

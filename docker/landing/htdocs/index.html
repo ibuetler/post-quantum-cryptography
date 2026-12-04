@@ -52,7 +52,7 @@
 
     <h2 class="section-title" id="environments">Test environments</h2>
     <p class="section-intro">Each environment runs the same four profiles with the product's own configuration
-      syntax. The configuration pages show the exact settings that are running.</p>
+      syntax, on its own four ports. The configuration pages show the exact settings that are running.</p>
 
     <div class="envs">
       <article class="env live" data-ports="9443 9444 9445 9446">
@@ -74,9 +74,23 @@
         </div>
       </article>
 
-      <article class="env planned">
-        <div class="env-head"><h3>NGINX</h3><span class="verdict part">Planned</span></div>
-        <p class="env-meta">Same four profiles with <code>ssl_ecdh_curve</code> and <code>ssl_conf_command</code>.</p>
+      <article class="env live">
+        <div class="env-head">
+          <h3>NGINX</h3>
+          <span class="verdict yes">Live</span>
+        </div>
+        <p class="env-meta">NGINX 1.31 &middot; OpenSSL 3.5 &middot; ports 9453&ndash;9456 &middot; the status page shows the negotiated group</p>
+        <ul class="env-profiles">
+          <li><a data-port="9453" data-path="/">Profile A <small>Compatible</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9454" data-path="/">Profile B <small>PQ for browsers</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9455" data-path="/">Profile C <small>Strict hybrid</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+          <li><a data-port="9456" data-path="/">Profile D <small>CNSA 2.0 target</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+        </ul>
+        <div class="env-actions">
+          <a class="compare-link" data-port="9453" data-path="/compare.shtml">Compare profiles</a>
+          <a class="btn" data-port="9453" data-path="/config.shtml?profile=b">Configuration</a>
+          <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/nginx.md" target="_blank" rel="noopener">Recommendation</a>
+        </div>
       </article>
       <article class="env planned">
         <div class="env-head"><h3>Traefik</h3><span class="verdict part">Planned</span></div>
@@ -111,11 +125,11 @@
     <div class="groups">
       <section class="group">
         <h3>With OpenSSL 3.5</h3>
-        <pre class="cmd" id="cmd-openssl">echo | openssl s_client -connect <span class="host">post-quantum-crypto.hacking-lab.com</span>:9444 \
+        <pre class="cmd" id="cmd-openssl">echo | openssl s_client -connect <span class="host">post-quantum-crypto.hacking-lab.com</span>:9454 \
   -CAfile pqc-lab-ca-p384.crt \
   -groups X25519MLKEM768 -brief</pre>
-        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Try <code>-groups X25519</code>
-          against port 9444 to see a classical client rejected, or <code>-groups MLKEM1024</code> on port 9446
+        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Ports 944x are Apache, 945x NGINX. Try <code>-groups X25519</code>
+          against port 9454 to see a classical client rejected, or <code>-groups MLKEM1024</code> on port 9456
           with <code>pqc-lab-ca-bundle.crt</code>.</p>
       </section>
       <section class="group">

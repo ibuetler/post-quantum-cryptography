@@ -89,13 +89,14 @@
       <strong>Where the data comes from</strong>
       The configuration rows are extracted from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/apache/pqc-profiles.conf" target="_blank" rel="noopener"><code>docker/apache/pqc-profiles.conf</code></a> (installed as
       <code>conf/extra/pqc-profiles.conf</code>) when the image is built, the same source as the per-profile
-      configuration pages. The outcome rows summarise the lab's handshake test <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/tools/test-apache.sh" target="_blank" rel="noopener"><code>docker/tools/test-apache.sh</code></a>
+      configuration pages. The outcome rows summarise the lab's handshake test <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/tools/test-profiles.sh" target="_blank" rel="noopener"><code>docker/tools/test-profiles.sh</code></a>
       (<code>docker compose run --rm test</code>) and <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/apache.md" target="_blank" rel="noopener"><code>recommendations/apache.md</code></a>.
     </aside>
   </main>
 
 <!--#include virtual="/partials/footer.html" -->
 </div>
+<script src="/assets/product.js"></script>
 <script src="/assets/lab.js"></script>
 <script src="/assets/compare.js"></script>
 </body>

@@ -1,32 +1,36 @@
 // PQC lab: compare page. Builds the configuration rows from /config/profile-{a,b,c,d}.tsv
-// (extracted from the running Apache config at image build) and highlights differences.
+// (extracted from the running server config at image build) and highlights differences.
+// Directive names per product come from /assets/product.js (window.PQC_PRODUCT.directives).
 (function () {
   var PROFILES = ['a', 'b', 'c', 'd'];
+  var PRODUCT = window.PQC_PRODUCT || {};
+  var D = PRODUCT.directives || {};
 
   var CERT_NAMES = { 'server-p384.crt': 'ECDSA P-384', 'server-rsa3072.crt': 'RSA 3072', 'server-mldsa87.crt': 'ML-DSA-87' };
 
   // Row definitions: key in the TSV, label, how to split into tokens, text when the directive is absent.
   var ROWS = [
-    { key: 'protocol', label: 'TLS versions', directive: 'SSLProtocol',
-      tokens: function (v) { return v.split(/\s+/).filter(function (t) { return t.charAt(0) === '+'; }).map(function (t) { return t.slice(1).replace('TLSv', 'TLS '); }); } },
-    { key: 'groups', label: 'Key exchange groups', directive: 'SSLOpenSSLConfCmd Groups', note: 'in preference order',
+    // "-all +TLSv1.3" (Apache) or "TLSv1.3" (NGINX): keep the enabled versions
+    { key: 'protocol', label: 'TLS versions', directive: D.protocol,
+      tokens: function (v) { return v.split(/\s+/).filter(function (t) { return /^\+?TLSv/.test(t); }).map(function (t) { return t.replace(/^\+/, '').replace('TLSv', 'TLS '); }); } },
+    { key: 'groups', label: 'Key exchange groups', directive: D.groups, note: 'in preference order',
       tokens: function (v) { return v.split(':'); } },
-    { key: 'tls13', label: 'TLS 1.3 cipher suites', directive: 'SSLCipherSuite TLSv1.3',
+    { key: 'tls13', label: 'TLS 1.3 cipher suites', directive: D.tls13,
       tokens: function (v) { return v.split(':'); } },
-    { key: 'tls12', label: 'TLS 1.2 cipher suites', directive: 'SSLCipherSuite',
+    { key: 'tls12', label: 'TLS 1.2 cipher suites', directive: D.tls12,
       tokens: function (v) { return v.split(':'); },
       absent: function (data) { return /TLS 1\.2/.test((data.protocol || []).join(' ')) ? 'not set (OpenSSL default)' : 'not used (TLS 1.2 disabled)'; } },
-    { key: 'sigalgs', label: 'Signature algorithms', directive: 'SSLOpenSSLConfCmd SignatureAlgorithms',
+    { key: 'sigalgs', label: 'Signature algorithms', directive: D.sigalgs,
       tokens: function (v) { return v.split(':'); },
       absent: function () { return 'not restricted (OpenSSL default)'; } },
-    { key: 'cert', label: 'Certificates', directive: 'SSLCertificateFile', multi: true,
+    { key: 'cert', label: 'Certificates', directive: D.cert, multi: true,
       tokens: function (v) { var f = v.split('/').pop(); return [CERT_NAMES[f] || f]; } },
-    { key: 'order', label: 'Server cipher order', directive: 'SSLHonorCipherOrder',
+    { key: 'order', label: 'Server cipher order', directive: D.order,
       tokens: function (v) { return [v]; },
-      absent: function () { return 'off (Apache default)'; },
+      absent: function () { return 'off (' + (PRODUCT.name || 'server') + ' default)'; },
       // Not setting it means "off", so an absent value is compared as "off".
       effective: ['off'] },
-    { key: 'tickets', label: 'Session tickets', directive: 'SSLSessionTickets',
+    { key: 'tickets', label: 'Session tickets', directive: D.tickets,
       tokens: function (v) { return [v]; } }
   ];
 

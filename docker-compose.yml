@@ -53,7 +53,9 @@ services:
   #   https://localhost:9445  Profile C - strict hybrid (ML-KEM-1024 only)
   #   https://localhost:9446  Profile D - CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87)
   apache:
-    build: ./docker/apache
+    build:
+      context: ./docker
+      dockerfile: apache/Dockerfile
     image: pqc-lab-apache
     depends_on:
       pki:
@@ -67,13 +69,37 @@ services:
       - ./.pki:/pki:ro
     restart: unless-stopped
 
+  # NGINX, recommendations/nginx.md (same four profiles, ports 9453-9456)
+  #   https://localhost:9453  Profile A - compatible
+  #   https://localhost:9454  Profile B - post-quantum for browsers
+  #   https://localhost:9455  Profile C - strict hybrid
+  #   https://localhost:9456  Profile D - CNSA 2.0 target
+  nginx:
+    build:
+      context: ./docker
+      dockerfile: nginx/Dockerfile
+    image: pqc-lab-nginx
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    ports:
+      - "${PQC_BIND:-127.0.0.1}:9453:9453"
+      - "${PQC_BIND:-127.0.0.1}:9454:9454"
+      - "${PQC_BIND:-127.0.0.1}:9455:9455"
+      - "${PQC_BIND:-127.0.0.1}:9456:9456"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
   # Handshake test matrix (not started by "up"; run with: docker compose run --rm test).
   test:
     image: pqc-lab-tools
     profiles: ["test"]
-    entrypoint: ["test-apache"]
+    entrypoint: ["test-profiles"]       # docker compose run --rm test nginx   (one product)
     depends_on:
       apache:
+        condition: service_healthy
+      nginx:
         condition: service_healthy
     volumes:
       - ./.pki:/pki:ro

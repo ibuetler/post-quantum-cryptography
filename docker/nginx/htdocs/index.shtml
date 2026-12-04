@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; NGINX profile <!--# echo var="pqc_profile" --></title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--# include virtual="/partials/header.html" -->
+
+  <main>
+    <p class="eyebrow">NGINX &middot; port <!--# echo var="server_port" --></p>
+    <h1>Profile <span><!--# echo var="pqc_profile" --></span></h1>
+    <p class="intro"><!--# echo var="pqc_profile_name" -->. This page shows the TLS details NGINX sees for your connection.</p>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <span class="dot state-ok" id="proto-dot"></span>
+        <h2 id="overview-title">Encrypted with <span id="proto"><!--# echo var="ssl_protocol" --></span></h2>
+      </div>
+      <p>Cipher suite <code><!--# echo var="ssl_cipher" --></code>, key exchange <code><!--# echo var="ssl_curve" --></code>.</p>
+      <div class="kx">
+<!--# if expr="$ssl_curve = /MLKEM/" -->
+        <span class="kx-pq"><b>PQ</b>Post-quantum</span><span class="kx-why">This connection negotiated <code><!--# echo var="ssl_curve" --></code>, an ML-KEM key exchange.</span>
+<!--# else -->
+        <span class="kx-mixed">Classical</span><span class="kx-why">This connection negotiated <code><!--# echo var="ssl_curve" --></code>, without ML-KEM. Your client did not offer a post-quantum group this profile accepts.</span>
+<!--# endif -->
+      </div>
+      <div class="chips">
+        <span class="chip" title="Key exchange group"><!--# echo var="ssl_curve" --></span>
+        <span class="chip" title="TLS library"><!--# include virtual="/config/openssl.html" --></span>
+        <span class="chip" title="Session"><!--# if expr="$ssl_session_reused = r" -->Resumed<!--# else -->Initial<!--# endif --> session</span>
+      </div>
+    </section>
+
+    <div class="groups">
+      <section class="group">
+        <h3>TLS connection</h3>
+        <dl>
+          <div><dt>Protocol</dt><dd><code><!--# echo var="ssl_protocol" --></code></dd></div>
+          <div><dt>Cipher suite</dt><dd><code><!--# echo var="ssl_cipher" --></code></dd></div>
+          <div><dt>Key exchange</dt><dd><code><!--# echo var="ssl_curve" --></code></dd></div>
+          <div><dt>Session</dt><dd><code><!--# if expr="$ssl_session_reused = r" -->Resumed<!--# else -->Initial<!--# endif --></code></dd></div>
+          <div><dt>SNI</dt><dd><code><!--# echo var="ssl_server_name" default="(none)" --></code></dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Your client offered</h3>
+        <dl>
+          <div><dt>Groups</dt><dd><code><!--# echo var="ssl_curves" default="(not reported)" --></code></dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Server certificate</h3>
+        <dl>
+          <div><dt>Configured</dt><dd><!--# include virtual="/config/certs-${pqc_profile}.html" --></dd></div>
+          <div><dt>Served</dt><dd class="na-text">The one matching your client's signature algorithms. NGINX has no variable for it; check with <code>openssl s_client</code> (<em>Peer signature type</em>).</dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Server &amp; client</h3>
+        <dl>
+          <div><dt>NGINX</dt><dd><code><!--# echo var="nginx_version" --></code></dd></div>
+          <div><dt>TLS library</dt><dd><code><!--# include virtual="/config/openssl.html" --></code></dd></div>
+          <div><dt>Client address</dt><dd><code><!--# echo var="remote_addr" --></code></dd></div>
+          <div><dt>User agent</dt><dd><code><!--# echo var="http_user_agent" default="(none)" --></code></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="note">
+      <strong>The key exchange, measured</strong>
+      NGINX reports the negotiated group in <code>$ssl_curve</code>, so the key exchange above is what this connection
+      actually used, not a conclusion from the configuration. <code>$ssl_curves</code> lists what your client offered.
+      To check from the command line: <code>openssl s_client -connect <span class="host">localhost</span>:<!--# echo var="server_port" --> -brief</code> with OpenSSL&nbsp;3.5+.
+    </aside>
+  </main>
+
+<!--# include virtual="/partials/footer.html" -->
+</div>
+
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

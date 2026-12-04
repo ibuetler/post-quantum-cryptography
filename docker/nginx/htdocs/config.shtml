@@ -1,0 +1,113 @@
+<!--# set var="p" value="a" -->
+<!--# if expr="$arg_profile = b" --><!--# set var="p" value="b" -->
+<!--# elif expr="$arg_profile = c" --><!--# set var="p" value="c" -->
+<!--# elif expr="$arg_profile = d" --><!--# set var="p" value="d" -->
+<!--# endif -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; NGINX configuration, profile <!--# echo var="p" --></title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--# include virtual="/partials/header.html" -->
+
+  <main>
+<!--# if expr="$p = a" -->
+    <p class="eyebrow">NGINX &middot; configuration &middot; port 9453</p>
+    <h1>Profile <span>A</span></h1>
+    <p class="intro">Compatible profile for public websites: hybrid ML-KEM key exchange for every client that supports it, classical fallback for TLS&nbsp;1.3 clients without ML-KEM. TLS&nbsp;1.3 only.</p>
+<!--# elif expr="$p = b" -->
+    <p class="eyebrow">NGINX &middot; configuration &middot; port 9454</p>
+    <h1>Profile <span>B</span></h1>
+    <p class="intro">Post-quantum profile for public websites: TLS&nbsp;1.3 with hybrid ML-KEM key exchange only. Current browsers connect; clients without ML-KEM are rejected.</p>
+<!--# elif expr="$p = c" -->
+    <p class="eyebrow">NGINX &middot; configuration &middot; port 9455</p>
+    <h1>Profile <span>C</span></h1>
+    <p class="intro">Strict CNSA transitional profile: TLS&nbsp;1.3 with ML-KEM-1024 key exchange only and a classical P-384 certificate. Browsers cannot connect.</p>
+<!--# else -->
+    <p class="eyebrow">NGINX &middot; configuration &middot; port 9456</p>
+    <h1>Profile <span>D</span></h1>
+    <p class="intro">CNSA 2.0 target profile: pure ML-KEM-1024 key exchange and an ML-DSA-87 certificate, with a P-384 certificate as fallback. Browsers cannot connect.</p>
+<!--# endif -->
+
+    <section class="config-card">
+      <div class="config-head">
+        <span>Running <code>server {}</code> block from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/nginx/pqc-profiles.conf" target="_blank" rel="noopener" title="docker/nginx/pqc-profiles.conf on GitHub"><code>conf.d/default.conf</code></a></span>
+        <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
+      </div>
+      <pre class="config" id="cfg-vhost"><!--# include virtual="/config/profile-${p}.inc" --></pre>
+    </section>
+    <p class="legend"><i></i> Directives responsible for the PQC hardening</p>
+
+    <section class="explain group">
+      <h3>What each setting does</h3>
+      <dl>
+<!--# if expr="$p = a" -->
+        <div><dt><code>ssl_protocols</code></dt><dd><code>TLSv1.3</code> only. TLS&nbsp;1.2 and older are off: every current browser speaks TLS&nbsp;1.3, and only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>ssl_ecdh_curve</code></dt><dd>Key exchange groups in preference order (despite the name, it sets all TLS&nbsp;1.3 groups). The hybrids <code>X25519MLKEM768</code> (what browsers send) and <code>SecP384r1MLKEM1024</code> come first, so every client with ML-KEM gets post-quantum key exchange. <code>X25519</code>, <code>secp384r1</code>, <code>secp256r1</code> are a classical fallback: clients without ML-KEM still connect, but without post-quantum protection.</dd></div>
+        <div><dt><code>ssl_conf_command Ciphersuites</code></dt><dd>TLS&nbsp;1.3 suites: AES-256-GCM first, then AES-128-GCM and ChaCha20-Poly1305. <code>ssl_ciphers</code> only applies to TLS&nbsp;1.2 and below.</dd></div>
+        <div><dt><code>ssl_conf_command SignatureAlgorithms</code></dt><dd>Handshake signatures limited to ECDSA P-384 and RSA-PSS with SHA-256, -384 or -512. No RSA PKCS#1&nbsp;v1.5, no SHA-1. Still classical: browsers cannot verify ML-DSA yet.</dd></div>
+        <div><dt><code>ssl_certificate</code> &times;&nbsp;2</dt><dd>ECDSA P-384 certificate, plus RSA-3072 for clients without ECDSA. OpenSSL serves the one matching the client's signature algorithms.</dd></div>
+        <div><dt><code>ssl_prefer_server_ciphers off</code></dt><dd>The client picks among the allowed suites, so devices without AES hardware can choose ChaCha20.</dd></div>
+        <div><dt><code>ssl_session_tickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--# elif expr="$p = b" -->
+        <div><dt><code>ssl_protocols</code></dt><dd><code>TLSv1.3</code> only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>ssl_ecdh_curve</code></dt><dd>Post-quantum key exchange only. <code>X25519MLKEM768</code> is what Chrome, Edge, Firefox and Safari send; <code>SecP384r1MLKEM1024</code> serves clients that offer the CNSA-strength hybrid. The only difference to Profile A: no classical-only group, so clients without ML-KEM fail the handshake.</dd></div>
+        <div><dt><code>ssl_conf_command Ciphersuites</code></dt><dd>TLS&nbsp;1.3 suites: AES-256-GCM first, then AES-128-GCM and ChaCha20-Poly1305.</dd></div>
+        <div><dt><code>ssl_conf_command SignatureAlgorithms</code></dt><dd>Handshake signatures with SHA-384 only: ECDSA P-384 or RSA-PSS. Every current browser offers both. Clients limited to SHA-256 signatures fail.</dd></div>
+        <div><dt><code>ssl_certificate</code> &times;&nbsp;2</dt><dd>ECDSA P-384 certificate, plus RSA-3072 for clients without ECDSA. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
+        <div><dt><code>ssl_prefer_server_ciphers off</code></dt><dd>The client picks among the allowed suites.</dd></div>
+        <div><dt><code>ssl_session_tickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--# elif expr="$p = c" -->
+        <div><dt><code>ssl_protocols</code></dt><dd><code>TLSv1.3</code> only; TLS&nbsp;1.2 clients are rejected.</dd></div>
+        <div><dt><code>ssl_ecdh_curve</code></dt><dd>ML-KEM-1024 key exchange only, as required by CNSA&nbsp;2.0. The hybrid <code>SecP384r1MLKEM1024</code> is preferred during the transition, pure <code>MLKEM1024</code> is accepted. No classical-only group, and no <code>X25519MLKEM768</code>, so browsers fail.</dd></div>
+        <div><dt><code>ssl_conf_command Ciphersuites</code></dt><dd><code>TLS_AES_256_GCM_SHA384</code> only: AES-256 and SHA-384, the CNSA strength.</dd></div>
+        <div><dt><code>ssl_conf_command SignatureAlgorithms</code></dt><dd>Handshake signatures restricted to ECDSA P-384 and RSA-PSS, both with SHA-384.</dd></div>
+        <div><dt><code>ssl_certificate</code></dt><dd>ECDSA P-384 certificate (CNSA&nbsp;1.0 authentication). Key exchange is post-quantum, authentication not yet.</dd></div>
+        <div><dt><code>ssl_session_tickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--# else -->
+        <div><dt><code>ssl_protocols</code></dt><dd><code>TLSv1.3</code> only.</dd></div>
+        <div><dt><code>ssl_ecdh_curve</code></dt><dd>Pure <code>MLKEM1024</code>: the CNSA&nbsp;2.0 end state, no classical component in the key exchange. Hybrid and classical clients are rejected.</dd></div>
+        <div><dt><code>ssl_conf_command Ciphersuites</code></dt><dd><code>TLS_AES_256_GCM_SHA384</code> only.</dd></div>
+        <div><dt><code>ssl_conf_command SignatureAlgorithms</code></dt><dd><code>mldsa87</code> preferred, so clients that can verify ML-DSA get post-quantum authentication; <code>ecdsa_secp384r1_sha384</code> as fallback.</dd></div>
+        <div><dt><code>ssl_certificate</code> &times;&nbsp;2</dt><dd>ML-DSA-87 certificate from the ML-DSA lab CA, plus a P-384 certificate. OpenSSL serves the one matching the client's signature algorithms. Drop the P-384 pair for a strictly pure-PQC server.</dd></div>
+        <div><dt><code>ssl_session_tickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--# endif -->
+      </dl>
+    </section>
+
+    <section class="group" style="margin-top: 28px">
+      <h3>Global settings (all profiles)</h3>
+      <section class="config-card">
+        <div class="config-head">
+          <span><code>http {}</code> context, outside the <code>server {}</code> blocks</span>
+          <button class="copy" type="button" data-target="cfg-global">Copy</button>
+        </div>
+        <pre class="config" id="cfg-global"><!--# include virtual="/config/global.inc" --></pre>
+      </section>
+    </section>
+
+    <aside class="note">
+      <strong>Taken from the running server</strong>
+      This text is extracted from the NGINX configuration when the image is built, so it always matches what
+      is running. Lab-only lines for the status page (<code>include pqc-lab-pages.conf</code>, <code>set $pqc_…</code>) are left out.
+      Unlike Apache, <code>nginx -t</code> rejects unknown group names, so a typo fails before the reload.
+      The full file is <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/nginx/pqc-profiles.conf" target="_blank" rel="noopener"><code>docker/nginx/pqc-profiles.conf</code></a> in the repository. For production, put one profile's
+      <code>ssl_*</code> lines in the <code>http {}</code> context, see <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/nginx.md" target="_blank" rel="noopener"><code>recommendations/nginx.md</code></a>.
+    </aside>
+  </main>
+
+<!--# include virtual="/partials/footer.html" -->
+</div>
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

@@ -1,10 +1,12 @@
 # Apache httpd with the PQC profiles from recommendations/apache.md.
 # httpd:2.4 is Debian 13 based and links mod_ssl against OpenSSL 3.5 (ML-KEM / ML-DSA support).
+# Build context is ./docker: pages, scripts and icons shared by all products come from docker/common.
 FROM httpd:2.4
 
-COPY pqc-profiles.conf /usr/local/apache2/conf/extra/pqc-profiles.conf
-COPY htdocs/ /usr/local/apache2/htdocs/pqc/
-COPY extract-config.sh /usr/local/bin/extract-config
+COPY apache/pqc-profiles.conf /usr/local/apache2/conf/extra/pqc-profiles.conf
+COPY common/htdocs/ /usr/local/apache2/htdocs/pqc/
+COPY apache/htdocs/ /usr/local/apache2/htdocs/pqc/
+COPY apache/extract-config.sh /usr/local/bin/extract-config
 
 RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf \
  && sh /usr/local/bin/extract-config /usr/local/apache2/conf/extra/pqc-profiles.conf /usr/local/apache2/htdocs/pqc/config
