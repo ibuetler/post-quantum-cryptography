@@ -6,7 +6,7 @@ Copy/paste configurations to enable post-quantum key exchange (ML-KEM) in Apache
 > Every profile below was loaded and verified with `openssl s_client` handshakes.
 >
 > **Try it locally:** `docker compose up -d --build` in the repo root starts all four profiles
-> (ports 8443–8446) with a self-signed lab PKI; `docker compose run --rm test` runs the
+> (ports 9443–9446) with a self-signed lab PKI; `docker compose run --rm test` runs the
 > handshake test matrix. Lab config: [`docker/apache/pqc-profiles.conf`](../docker/apache/pqc-profiles.conf).
 > See [Local PQC lab](../README.md#local-pqc-lab).
 
@@ -86,6 +86,10 @@ SSLOpenSSLConfCmd       Groups X25519MLKEM768:SecP384r1MLKEM1024:X25519:secp384r
 # TLS 1.3 cipher suites
 SSLCipherSuite          TLSv1.3 TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
 
+# Handshake signatures: ECDSA P-384 and RSA-PSS only (no PKCS#1 v1.5, no SHA-1, no SHA-224).
+# Not post-quantum: browsers cannot verify ML-DSA yet.
+SSLOpenSSLConfCmd       SignatureAlgorithms ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:rsa_pss_rsae_sha256
+
 SSLHonorCipherOrder     off
 SSLSessionTickets       off
 ```
@@ -114,7 +118,9 @@ Tested result:
 | OpenSSL 3.5 default | TLS 1.3, `X25519MLKEM768`, `TLS_AES_256_GCM_SHA384` |
 | CNSA hybrid client (`-groups SecP384r1MLKEM1024`) | TLS 1.3, `SecP384r1MLKEM1024` |
 | Classical TLS 1.3 client (`-groups X25519`) | TLS 1.3, `X25519` (fallback, no PQ protection) |
+| Chrome's signature list (ECDSA P-256 first, then RSA-PSS SHA-256, …) | TLS 1.3, `rsa_pss_rsae_sha256` with the RSA-3072 certificate (client order wins) |
 | RSA-only TLS 1.3 client (`-sigalgs rsa_pss_rsae_sha256`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
+| PKCS#1 v1.5-only or ECDSA P-256-only client | Rejected (handshake failure) |
 | TLS 1.2 client | Rejected (protocol version) |
 
 #### Legacy exception: TLS 1.2
@@ -131,6 +137,8 @@ SSLCipherSuite          ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA38
 
 Tested earlier with this exception: TLS 1.2 clients negotiated `ECDHE-ECDSA-AES256-GCM-SHA384`
 (`ECDHE-RSA-AES256-GCM-SHA384` with the RSA certificate), while ML-KEM clients still got `X25519MLKEM768`.
+Old TLS 1.2 clients that cannot do RSA-PSS also need `rsa_pkcs1_sha384:rsa_pkcs1_sha256` added to
+`SignatureAlgorithms`.
 
 ### Profile B – Post-quantum for browsers (public websites)
 
@@ -159,6 +167,10 @@ SSLOpenSSLConfCmd       Groups X25519MLKEM768:SecP384r1MLKEM1024
 # TLS 1.3 cipher suites
 SSLCipherSuite          TLSv1.3 TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
 
+# Handshake signatures: SHA-384 only, ECDSA P-384 or RSA-PSS. Every current browser offers both.
+# Not post-quantum: browsers cannot verify ML-DSA yet.
+SSLOpenSSLConfCmd       SignatureAlgorithms ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384
+
 SSLHonorCipherOrder     off
 SSLSessionTickets       off
 ```
@@ -186,7 +198,9 @@ Tested result:
 | Browser-like client (`-groups X25519MLKEM768:X25519`) | TLS 1.3, `X25519MLKEM768` |
 | OpenSSL 3.5 default | TLS 1.3, `X25519MLKEM768`, `TLS_AES_256_GCM_SHA384` |
 | CNSA hybrid client (`-groups SecP384r1MLKEM1024`) | TLS 1.3, `SecP384r1MLKEM1024` |
-| RSA-only TLS 1.3 client (`-sigalgs rsa_pss_rsae_sha256`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
+| Chrome's signature list (ECDSA P-256 first, then RSA-PSS SHA-256, …) | TLS 1.3, `ecdsa_secp384r1_sha384` with the P-384 certificate |
+| RSA-PSS SHA-384 client (`-sigalgs rsa_pss_rsae_sha384`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
+| RSA-PSS SHA-256-only client (`-sigalgs rsa_pss_rsae_sha256`) | Rejected (handshake failure) |
 | Classical client (`-groups X25519`, `secp256r1:secp384r1`) | Rejected (handshake failure) |
 | TLS 1.2 client | Rejected (protocol version) |
 

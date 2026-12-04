@@ -7,6 +7,12 @@
 #
 # The lab PKI (self-signed CAs, server certs and keys) is written to ./.pki/ on the host.
 # Lab use only: never reuse these keys in production.
+#
+# Public test host: by default the ports listen on 127.0.0.1 only. To reach them from the internet,
+# set the bind address and add the host's DNS name to the certificate (e.g. in a .env file):
+#   PQC_BIND=0.0.0.0
+#   PQC_HOSTNAME=pqc.example.com
+# then recreate the PKI and start: docker compose run --rm pki --force && docker compose up -d --build
 
 name: pqc-lab
 
@@ -18,16 +24,16 @@ services:
     image: pqc-lab-tools
     entrypoint: ["generate-pki"]
     environment:
-      SERVER_CN: pqc.test
-      SERVER_SAN: DNS:localhost,DNS:pqc.test,DNS:apache,IP:127.0.0.1
+      SERVER_CN: ${PQC_HOSTNAME:-pqc.test}
+      SERVER_SAN: DNS:localhost,DNS:pqc.test,DNS:apache,IP:127.0.0.1${PQC_HOSTNAME:+,DNS:${PQC_HOSTNAME}}
     volumes:
       - ./.pki:/pki
 
   # Apache httpd, recommendations/apache.md
-  #   https://localhost:8443  Profile A - compatible (hybrid ML-KEM first, classical fallback; browsers work)
-  #   https://localhost:8444  Profile B - post-quantum for browsers (hybrid ML-KEM only; browsers work)
-  #   https://localhost:8445  Profile C - strict hybrid (ML-KEM-1024 only)
-  #   https://localhost:8446  Profile D - CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87)
+  #   https://localhost:9443  Profile A - compatible (hybrid ML-KEM first, classical fallback; browsers work)
+  #   https://localhost:9444  Profile B - post-quantum for browsers (hybrid ML-KEM only; browsers work)
+  #   https://localhost:9445  Profile C - strict hybrid (ML-KEM-1024 only)
+  #   https://localhost:9446  Profile D - CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87)
   apache:
     build: ./docker/apache
     image: pqc-lab-apache
@@ -35,10 +41,10 @@ services:
       pki:
         condition: service_completed_successfully
     ports:
-      - "127.0.0.1:8443:8443"
-      - "127.0.0.1:8444:8444"
-      - "127.0.0.1:8445:8445"
-      - "127.0.0.1:8446:8446"
+      - "${PQC_BIND:-127.0.0.1}:9443:9443"
+      - "${PQC_BIND:-127.0.0.1}:9444:9444"
+      - "${PQC_BIND:-127.0.0.1}:9445:9445"
+      - "${PQC_BIND:-127.0.0.1}:9446:9446"
     volumes:
       - ./.pki:/pki:ro
     restart: unless-stopped

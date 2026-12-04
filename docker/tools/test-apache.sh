@@ -6,10 +6,12 @@ set -u
 
 HOST=${HOST:-apache}
 CAFILE=${CAFILE:-/pki/ca-bundle.crt}
-PORT_A=${PORT_A:-8443}
-PORT_B=${PORT_B:-8444}
-PORT_C=${PORT_C:-8445}
-PORT_D=${PORT_D:-8446}
+PORT_A=${PORT_A:-9443}
+PORT_B=${PORT_B:-9444}
+PORT_C=${PORT_C:-9445}
+PORT_D=${PORT_D:-9446}
+# Signature algorithms Chrome offers, in Chrome's order
+BROWSER_SIGALGS=ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512
 
 pass=0; fail=0
 
@@ -48,7 +50,10 @@ expect "browser-like client gets hybrid X25519MLKEM768"  "$PORT_A" X25519MLKEM76
 expect "default client gets hybrid X25519MLKEM768"       "$PORT_A" X25519MLKEM768     ""
 expect "CNSA hybrid client gets SecP384r1MLKEM1024"      "$PORT_A" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
 expect "classical TLS 1.3 client falls back to X25519"   "$PORT_A" X25519             "" -groups X25519
+expect "browser signature list accepted (RSA-PSS SHA-256)" "$PORT_A" X25519MLKEM768   rsa_pss_rsae_sha256 -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
 expect "RSA-only client gets the RSA-3072 certificate"   "$PORT_A" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
+expect "PKCS#1 v1.5-only client rejected"                "$PORT_A" REJECT             "" -sigalgs rsa_pkcs1_sha256:rsa_pkcs1_sha384
+expect "ECDSA P-256-only client rejected"                "$PORT_A" REJECT             "" -sigalgs ecdsa_secp256r1_sha256
 expect "TLS 1.2 client rejected"                         "$PORT_A" REJECT             "" -tls1_2
 echo
 
@@ -58,7 +63,9 @@ expect "default client gets hybrid X25519MLKEM768"       "$PORT_B" X25519MLKEM76
 expect "CNSA hybrid client gets SecP384r1MLKEM1024"      "$PORT_B" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
 expect "classical X25519 client rejected"                "$PORT_B" REJECT             "" -groups X25519
 expect "classical P-256/P-384 client rejected"           "$PORT_B" REJECT             "" -groups secp256r1:secp384r1
-expect "RSA-only client gets the RSA-3072 certificate"   "$PORT_B" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
+expect "browser signature list gets ECDSA P-384/SHA-384" "$PORT_B" X25519MLKEM768    ecdsa_secp384r1_sha384 -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
+expect "RSA-PSS SHA-384 client gets the RSA-3072 cert"   "$PORT_B" X25519MLKEM768     rsa_pss_rsae_sha384 -sigalgs rsa_pss_rsae_sha384
+expect "RSA-PSS SHA-256-only client rejected"            "$PORT_B" REJECT             "" -sigalgs rsa_pss_rsae_sha256
 expect "TLS 1.2 client rejected"                         "$PORT_B" REJECT             "" -tls1_2
 echo
 

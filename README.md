@@ -40,18 +40,18 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 
 | URL | Server | Profile |
 |-----|--------|---------|
-| https://localhost:8443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
-| https://localhost:8444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
-| https://localhost:8445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
-| https://localhost:8446 | Apache | D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
+| https://localhost:9443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
+| https://localhost:9444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
+| https://localhost:9445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
+| https://localhost:9446 | Apache | D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
 
 Each page shows the TLS details of your own connection (protocol, cipher suite, certificate
 actually served, OpenSSL version) from Apache's `mod_ssl` variables. `mod_ssl` cannot report the
 key exchange group, so check that in the browser's DevTools or with `openssl s_client`.
 Each profile's menu also links to its **Apache configuration** page
-(https://localhost:8443/config.shtml?profile=a, `b`, `c`, `d`), which shows the running `<VirtualHost>`
+(https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`), which shows the running `<VirtualHost>`
 block with the PQC directives highlighted and explained. It is extracted from the config at image build.
-**Compare profiles** (https://localhost:8443/compare.shtml) puts A, B, C and D side by side and
+**Compare profiles** (https://localhost:9443/compare.shtml) puts A, B, C and D side by side and
 highlights every setting that differs.
 
 Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
@@ -63,7 +63,7 @@ docker compose run --rm test
 Try it yourself with the bundled OpenSSL 3.5 client:
 
 ```bash
-docker compose run --rm --entrypoint sh test -c 'echo | openssl s_client -connect apache:8443 -servername pqc.test -CAfile /pki/ca-bundle.crt -brief'
+docker compose run --rm --entrypoint sh test -c 'echo | openssl s_client -connect apache:9443 -servername pqc.test -CAfile /pki/ca-bundle.crt -brief'
 ```
 
 From the host. macOS's system curl (LibreSSL) has no ML-KEM: it gets Profile A through the classical
@@ -71,16 +71,36 @@ fallback, and is rejected by Profile B with a handshake failure, which is the ha
 intended. A curl linked against OpenSSL ≥ 3.5 (check `curl -V`) connects to both with `X25519MLKEM768`.
 
 ```bash
-curl --cacert .pki/ca-p384.crt https://localhost:8443/
+curl --cacert .pki/ca-p384.crt https://localhost:9443/
 ```
 
 ```bash
-curl --cacert .pki/ca-p384.crt https://localhost:8444/
+curl --cacert .pki/ca-p384.crt https://localhost:9444/
 ```
 
 To see `X25519MLKEM768` in a browser, trust `.pki/ca-p384.crt` (macOS Keychain Access or
-Firefox → Settings → Certificates → Import), open https://localhost:8443 and check DevTools →
+Firefox → Settings → Certificates → Import), open https://localhost:9443 and check DevTools →
 Security. Remove the CA again afterwards: its key sits unprotected in `.pki/`.
+
+### Public test host
+
+By default the ports listen on `127.0.0.1` only. To run the lab on an internet host, create a
+`.env` file next to `docker-compose.yml`:
+
+```bash
+PQC_BIND=0.0.0.0              # listen on all interfaces
+PQC_HOSTNAME=pqc.example.com  # added to the server certificate (CN and SAN)
+```
+
+Then recreate the PKI so the certificate carries the hostname, and start:
+
+```bash
+docker compose run --rm pki --force && docker compose up -d --build
+```
+
+Open ports 9443–9446/tcp in the host firewall. The certificate is still from the self-signed lab CA,
+so clients need `.pki/ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
+distribute the CA key, and never use the lab PKI for anything but testing.
 
 Other commands:
 
@@ -171,7 +191,7 @@ Every recommendation should cite its source and say which version it was tested 
 
 | Product | Recommendation | Tested | Lab |
 |---------|----------------|--------|-----|
-| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 8443–8446 |
+| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 9443–9446 |
 | NGINX | planned | – | – |
 | Traefik | planned | – | – |
 | HAProxy | planned | – | – |

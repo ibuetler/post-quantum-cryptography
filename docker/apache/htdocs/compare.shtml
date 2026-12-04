@@ -31,10 +31,10 @@
         <thead>
           <tr>
             <th class="corner">Setting</th>
-            <th><a data-cfg="a">Profile A</a><small>Compatible &middot; port 8443</small></th>
-            <th><a data-cfg="b">Profile B</a><small>PQ for browsers &middot; port 8444</small></th>
-            <th><a data-cfg="c">Profile C</a><small>Strict hybrid &middot; port 8445</small></th>
-            <th><a data-cfg="d">Profile D</a><small>CNSA 2.0 target &middot; port 8446</small></th>
+            <th><a data-cfg="a">Profile A</a><small>Compatible &middot; port 9443</small></th>
+            <th><a data-cfg="b">Profile B</a><small>PQ for browsers &middot; port 9444</small></th>
+            <th><a data-cfg="c">Profile C</a><small>Strict hybrid &middot; port 9445</small></th>
+            <th><a data-cfg="d">Profile D</a><small>CNSA 2.0 target &middot; port 9446</small></th>
           </tr>
         </thead>
         <tbody id="assessment">

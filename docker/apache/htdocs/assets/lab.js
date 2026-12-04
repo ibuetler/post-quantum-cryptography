@@ -1,7 +1,7 @@
 // PQC lab: profile menus and config highlighting.
 (function () {
   // Config pages are always served from Profile A's port: browsers cannot connect to B and C.
-  var CONFIG_PORT = '8443';
+  var CONFIG_PORT = '9443';
   var host = location.hostname;
   var params = new URLSearchParams(location.search);
   var onConfig = location.pathname.indexOf('/config') === 0;
