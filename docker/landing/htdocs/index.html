@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PQC Lab &middot; Post-quantum TLS, tested</title>
-<meta name="description" content="Live test servers and copy/paste configurations for post-quantum TLS (ML-KEM, ML-DSA) on Apache, NGINX, Traefik, HAProxy and Caddy.">
+<meta name="description" content="Live test servers and copy/paste configurations for post-quantum TLS (ML-KEM, ML-DSA) on Apache, NGINX, HAProxy, Traefik and Caddy.">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -31,6 +31,11 @@
     <h1>Post-quantum TLS, <span>tested</span></h1>
     <p class="intro">Live web servers with post-quantum key exchange, one per product and hardening profile.
       Connect with your browser or OpenSSL, see what was negotiated, and copy the exact configuration that runs here.</p>
+    <a class="blog-link" href="https://www.securitycompetence.ch/nsa-guidance-post-quantum-cryptography/" target="_blank" rel="noopener">
+      <span class="blog-tag">Blog</span>
+      <span>NSA guidance on post-quantum cryptography: what it asks for and why this lab exists</span>
+      <span class="blog-arrow" aria-hidden="true">&rarr;</span>
+    </a>
 
     <section class="why" aria-label="Why post-quantum TLS">
       <article class="why-card">
@@ -70,7 +75,7 @@
           as a trusted authority, ideally in a separate browser profile, and remove it after testing.</li>
         <li><b>Firefox and Safari</b> offer no bypass under HSTS: import the CA, or test with <a href="#try">OpenSSL</a>.</li>
       </ol>
-      <p class="small">Only do this for the lab ports (9443&ndash;9456). Never bypass a certificate warning on a site you log in to.</p>
+      <p class="small">Only do this for the lab ports (9443&ndash;9466). Never bypass a certificate warning on a site you log in to.</p>
     </aside>
 
     <div class="envs">
@@ -111,13 +116,27 @@
           <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/nginx.md" target="_blank" rel="noopener">Recommendation</a>
         </div>
       </article>
+      <article class="env live">
+        <div class="env-head">
+          <h3>HAProxy</h3>
+          <span class="verdict yes">Live</span>
+        </div>
+        <p class="env-meta">HAProxy 3.2 LTS &middot; OpenSSL 3.5 &middot; ports 9463&ndash;9466 &middot; the status page shows the negotiated group and the certificate served</p>
+        <ul class="env-profiles">
+          <li><a data-port="9463" data-path="/">Profile A <small>Compatible</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9464" data-path="/">Profile B <small>PQ for browsers</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9465" data-path="/">Profile C <small>Strict hybrid</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+          <li><a data-port="9466" data-path="/">Profile D <small>CNSA 2.0 target</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+        </ul>
+        <div class="env-actions">
+          <a class="compare-link" data-port="9463" data-path="/compare.shtml">Compare profiles</a>
+          <a class="btn" data-port="9463" data-path="/config.shtml?profile=b">Configuration</a>
+          <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/haproxy.md" target="_blank" rel="noopener">Recommendation</a>
+        </div>
+      </article>
       <article class="env planned">
         <div class="env-head"><h3>Traefik</h3><span class="verdict part">Planned</span></div>
         <p class="env-meta">TLS options with <code>curvePreferences</code>; Go's crypto/tls has <code>X25519MLKEM768</code> since Go&nbsp;1.24.</p>
-      </article>
-      <article class="env planned">
-        <div class="env-head"><h3>HAProxy</h3><span class="verdict part">Planned</span></div>
-        <p class="env-meta"><code>curves</code> and <code>sigalgs</code> on the bind line, linked against OpenSSL 3.5.</p>
       </article>
       <article class="env planned">
         <div class="env-head"><h3>Caddy</h3><span class="verdict part">Planned</span></div>
@@ -147,7 +166,7 @@
         <pre class="cmd" id="cmd-openssl">echo | openssl s_client -connect <span class="host">post-quantum-crypto.hacking-lab.com</span>:9454 \
   -CAfile pqc-lab-ca-p384.crt \
   -groups X25519MLKEM768 -brief</pre>
-        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Ports 944x are Apache, 945x NGINX. Try <code>-groups X25519</code>
+        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Ports 944x are Apache, 945x NGINX, 946x HAProxy. Try <code>-groups X25519</code>
           against port 9454 to see a classical client rejected, or <code>-groups MLKEM1024</code> on port 9456
           with <code>pqc-lab-ca-bundle.crt</code>.</p>
       </section>
@@ -172,7 +191,7 @@
   </main>
 
   <footer>
-    <span>PQC Lab &middot; <a href="https://github.com/ibuetler/post-quantum-cryptography" target="_blank" rel="noopener">github.com/ibuetler/post-quantum-cryptography</a></span>
+    <span>PQC Lab &middot; <a href="https://github.com/ibuetler/post-quantum-cryptography" target="_blank" rel="noopener">github.com/ibuetler/post-quantum-cryptography</a> &middot; <a href="https://www.securitycompetence.ch/nsa-guidance-post-quantum-cryptography/" target="_blank" rel="noopener">Blog post</a></span>
     <span>Self-signed lab PKI &middot; test servers, not for production</span>
   </footer>
 </div>

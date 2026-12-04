@@ -117,6 +117,9 @@
   pre.config { margin: 0; max-height: none; border: 0; border-radius: 0; background: transparent; padding: 18px 0; font-size: 13px; line-height: 1.75; overflow-x: auto; }
   pre.config .ln { display: block; padding: 0 18px; width: max-content; min-width: 100%; }
   pre.config .ln.pqc { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+  /* HAProxy: one long bind line, wrapped with a hanging indent (copying still gives one line) */
+  pre.config.wrap { white-space: pre-wrap; }
+  pre.config.wrap .ln { width: auto; padding-left: calc(18px + 8ch); text-indent: -8ch; }
   pre.config .c { color: var(--muted); font-style: italic; }
   pre.config .d { color: var(--violet); }
   pre.config .t { color: var(--accent); }
@@ -174,6 +177,7 @@
   .kx-pq, .kx-mixed { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 999px; }
   .kx-pq { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
   .kx-pq b { font: 700 9px/1 system-ui, sans-serif; letter-spacing: .5px; padding: 2px 4px; border-radius: 3px; background: var(--violet); color: var(--panel); }
+  .kx-mixed b { display: none; }
   .kx-mixed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
   .kx-why { font-size: 13px; color: var(--muted); }
   .kx-why code { font-size: 12px; color: var(--text); }

@@ -11,7 +11,7 @@
 set -u
 
 CAFILE=${CAFILE:-/pki/ca-bundle.crt}
-PRODUCTS=${PRODUCTS:-"apache:apache:9443 nginx:nginx:9453"}
+PRODUCTS=${PRODUCTS:-"apache:apache:9443 nginx:nginx:9453 haproxy:haproxy:9463"}
 
 # Signature algorithms Chrome offers, in Chrome's order
 BROWSER_SIGALGS=ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512
@@ -62,6 +62,16 @@ result() {
 matrix() {
     name=$1; HOST=$2; A=$3; B=$(($3+1)); C=$(($3+2)); D=$(($3+3))
 
+    # Where products differ (see recommendations/<product>.md):
+    # HAProxy prefers its ECDSA certificate over the client's signature order, and serves an ML-DSA
+    # certificate next to an ECDSA one only without SNI, so Profile D is ML-DSA only there.
+    a_browser_sig=rsa_pss_rsae_sha256; a_browser_label="browser signature list accepted (RSA-PSS SHA-256)"
+    d_fallback=MLKEM1024; d_fallback_sig=ecdsa_secp384r1_sha384; d_fallback_label="MLKEM1024 + P-384 fallback certificate"
+    if [ "$name" = "haproxy" ]; then
+        a_browser_sig=ecdsa_secp384r1_sha384; a_browser_label="browser signature list gets ECDSA P-384/SHA-384"
+        d_fallback=REJECT; d_fallback_sig=""; d_fallback_label="ECDSA-only client rejected (no fallback)"
+    fi
+
     echo "== $name ($HOST, ports $A-$D)"
     echo
     echo "Profile A - compatible (port $A)"
@@ -69,7 +79,7 @@ matrix() {
     expect "default client gets hybrid X25519MLKEM768"        "$A" X25519MLKEM768     ""
     expect "CNSA hybrid client gets SecP384r1MLKEM1024"       "$A" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
     expect "classical TLS 1.3 client falls back to X25519"    "$A" X25519             "" -groups X25519
-    expect "browser signature list accepted (RSA-PSS SHA-256)" "$A" X25519MLKEM768    rsa_pss_rsae_sha256 -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
+    expect "$a_browser_label"                                 "$A" X25519MLKEM768     "$a_browser_sig" -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
     expect "RSA-only client gets the RSA-3072 certificate"    "$A" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
     expect "PKCS#1 v1.5-only client rejected"                 "$A" REJECT             "" -sigalgs rsa_pkcs1_sha256:rsa_pkcs1_sha384
     expect "ECDSA P-256-only client rejected"                 "$A" REJECT             "" -sigalgs ecdsa_secp256r1_sha256
@@ -98,13 +108,13 @@ matrix() {
 
     echo "Profile D - CNSA 2.0 target (port $D)"
     expect "MLKEM1024 + ML-DSA-87 certificate"                "$D" MLKEM1024          mldsa87 -groups MLKEM1024
-    expect "MLKEM1024 + P-384 fallback certificate"           "$D" MLKEM1024          ecdsa_secp384r1_sha384 -groups MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
+    expect "$d_fallback_label"                                "$D" "$d_fallback"      "$d_fallback_sig" -groups MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
     expect "hybrid SecP384r1MLKEM1024 rejected"               "$D" REJECT             "" -groups SecP384r1MLKEM1024
     expect "default client rejected"                          "$D" REJECT             ""
     echo
 
-    # NGINX reports the negotiated group ($ssl_curve): its status page must show it.
-    if [ "$name" = "nginx" ]; then
+    # NGINX ($ssl_curve) and HAProxy (ssl_fc_curve) report the negotiated group: the status page must show it.
+    if [ "$name" = "nginx" ] || [ "$name" = "haproxy" ]; then
         echo "Status page reports the negotiated group"
         page_shows "Profile A page shows X25519 for a classical client"   "$A" "negotiated <code>X25519</code>" -groups X25519
         page_shows "Profile B page shows X25519MLKEM768"                  "$B" "negotiated <code>X25519MLKEM768</code>" -groups X25519MLKEM768

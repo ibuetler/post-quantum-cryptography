@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; HAProxy profile %[var(txn.pqc_profile)]</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--@include partials/header.html -->
+
+  <main>
+    <p class="eyebrow">HAProxy &middot; port %[dst_port]</p>
+    <h1>Profile <span>%[var(txn.pqc_profile)]</span></h1>
+    <p class="intro">%[var(txn.pqc_profile_name)]. This page shows the TLS details HAProxy sees for your connection.</p>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <span class="dot state-ok" id="proto-dot"></span>
+        <h2 id="overview-title">Encrypted with <span id="proto">%[ssl_fc_protocol]</span></h2>
+      </div>
+      <p>Cipher suite <code>%[ssl_fc_cipher]</code>, %[ssl_fc_use_keysize]-bit key, key exchange <code>%[ssl_fc_curve]</code>.</p>
+      <div class="kx">
+        <span class="kx-%[var(txn.kx_class)]"><b>PQ</b>%[var(txn.kx_label)]</span><span class="kx-why">This connection negotiated <code>%[ssl_fc_curve]</code>, measured by HAProxy (<code>ssl_fc_curve</code>).</span>
+      </div>
+      <div class="chips">
+        <span class="chip" title="Key exchange group">%[ssl_fc_curve]</span>
+        <span class="chip" title="Certificate key">%[ssl_f_key_alg]</span>
+        <span class="chip" title="TLS library">@OPENSSL@</span>
+        <span class="chip" title="Session">%[var(txn.session)] session</span>
+      </div>
+    </section>
+
+    <div class="groups">
+      <section class="group">
+        <h3>TLS connection</h3>
+        <dl>
+          <div><dt>Protocol</dt><dd><code>%[ssl_fc_protocol]</code></dd></div>
+          <div><dt>Cipher suite</dt><dd><code>%[ssl_fc_cipher]</code></dd></div>
+          <div><dt>Key exchange</dt><dd><code>%[ssl_fc_curve]</code></dd></div>
+          <div><dt>Session</dt><dd><code>%[var(txn.session)]</code></dd></div>
+          <div><dt>SNI</dt><dd><code>%[ssl_fc_sni,regsub(\x3c|\x3e|\x26|\x22|\x27,_,g)]</code></dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Server certificate (served)</h3>
+        <dl>
+          <div><dt>Certificate key</dt><dd><code>%[ssl_f_key_alg]</code></dd></div>
+          <div><dt>Signed with</dt><dd><code>%[ssl_f_sig_alg]</code></dd></div>
+          <div><dt>Subject</dt><dd><code>%[ssl_f_s_dn]</code></dd></div>
+          <div><dt>Issuer</dt><dd><code>%[ssl_f_i_dn]</code></dd></div>
+          <div><dt>Valid until</dt><dd><code>%[ssl_f_notafter,regsub("^(..)(..)(..)(..)(..)..Z$","20\1-\2-\3 \4:\5 UTC")]</code></dd></div>
+        </dl>
+      </section>
+
+      <section class="group wide">
+        <h3>Server &amp; client</h3>
+        <dl>
+          <div><dt>HAProxy</dt><dd><code>@HAPROXY@</code></dd></div>
+          <div><dt>TLS library</dt><dd><code>@OPENSSL@</code></dd></div>
+          <div><dt>HTTP</dt><dd><code>%[req.ver]</code></dd></div>
+          <div><dt>Client address</dt><dd><code>%[src]</code></dd></div>
+          <div><dt>User agent</dt><dd><code>%[req.hdr(user-agent),regsub(\x3c|\x3e|\x26|\x22|\x27,_,g)]</code></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="note">
+      <strong>Measured, not inferred</strong>
+      HAProxy reports the negotiated group (<code>ssl_fc_curve</code>) and the certificate it actually served
+      (<code>ssl_f_key_alg</code>, <code>ssl_f_sig_alg</code>), so everything above describes this connection.
+      To check from the command line: <code>openssl s_client -connect <span class="host">localhost</span>:%[dst_port] -brief</code> with OpenSSL&nbsp;3.5+.
+    </aside>
+  </main>
+
+<!--@include partials/footer.html -->
+</div>
+
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

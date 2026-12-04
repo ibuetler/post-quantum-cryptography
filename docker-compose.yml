@@ -91,6 +91,28 @@ services:
       - ./.pki:/pki:ro
     restart: unless-stopped
 
+  # HAProxy, recommendations/haproxy.md (same four profiles, ports 9463-9466)
+  #   https://localhost:9463  Profile A - compatible
+  #   https://localhost:9464  Profile B - post-quantum for browsers
+  #   https://localhost:9465  Profile C - strict hybrid
+  #   https://localhost:9466  Profile D - CNSA 2.0 target (ML-DSA only, no fallback)
+  haproxy:
+    build:
+      context: ./docker
+      dockerfile: haproxy/Dockerfile
+    image: pqc-lab-haproxy
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    ports:
+      - "${PQC_BIND:-127.0.0.1}:9463:9463"
+      - "${PQC_BIND:-127.0.0.1}:9464:9464"
+      - "${PQC_BIND:-127.0.0.1}:9465:9465"
+      - "${PQC_BIND:-127.0.0.1}:9466:9466"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
   # Handshake test matrix (not started by "up"; run with: docker compose run --rm test).
   test:
     image: pqc-lab-tools
@@ -100,6 +122,8 @@ services:
       apache:
         condition: service_healthy
       nginx:
+        condition: service_healthy
+      haproxy:
         condition: service_healthy
     volumes:
       - ./.pki:/pki:ro

@@ -27,7 +27,7 @@
       tokens: function (v) { var f = v.split('/').pop(); return [CERT_NAMES[f] || f]; } },
     { key: 'order', label: 'Server cipher order', directive: D.order,
       tokens: function (v) { return [v]; },
-      absent: function () { return 'off (' + (PRODUCT.name || 'server') + ' default)'; },
+      absent: function () { return PRODUCT.orderAbsent || 'off (' + (PRODUCT.name || 'server') + ' default)'; },
       // Not setting it means "off", so an absent value is compared as "off".
       effective: ['off'] },
     { key: 'tickets', label: 'Session tickets', directive: D.tickets,

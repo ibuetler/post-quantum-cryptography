@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; HAProxy configuration, profile @P@</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--@include partials/header.html -->
+
+  <main>
+<!--@include config-parts/head-@P@.html -->
+
+    <section class="config-card">
+      <div class="config-head">
+        <span>Running <code>frontend</code> from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/haproxy/haproxy.cfg" target="_blank" rel="noopener" title="docker/haproxy/haproxy.cfg on GitHub"><code>haproxy.cfg</code></a></span>
+        <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
+      </div>
+      <pre class="config wrap" id="cfg-vhost"><!--@include config/profile-@P@.inc --></pre>
+    </section>
+    <p class="legend"><i></i> Directives responsible for the PQC hardening</p>
+
+    <section class="explain group">
+      <h3>What each bind option does</h3>
+      <dl>
+<!--@include config-parts/explain-@P@.html -->
+      </dl>
+    </section>
+
+    <section class="group" style="margin-top: 28px">
+      <h3>Global settings (all profiles)</h3>
+      <section class="config-card">
+        <div class="config-head">
+          <span><code>global</code> section</span>
+          <button class="copy" type="button" data-target="cfg-global">Copy</button>
+        </div>
+        <pre class="config" id="cfg-global"><!--@include config/global.inc --></pre>
+      </section>
+    </section>
+
+    <aside class="note">
+      <strong>Taken from the running server</strong>
+      This text is extracted from the HAProxy configuration when the image is built, so it always matches what
+      is running. Lab-only lines for the status page (<code>set-var(txn.pqc_…)</code>, <code>default_backend lab_pages</code>) are left out.
+      <code>haproxy -c</code> checks group and signature names against OpenSSL, so a typo fails before the reload.
+      The full file is <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/haproxy/haproxy.cfg" target="_blank" rel="noopener"><code>docker/haproxy/haproxy.cfg</code></a> in the repository. For production, set one profile
+      globally with the <code>ssl-default-bind-*</code> lines, see <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/haproxy.md" target="_blank" rel="noopener"><code>recommendations/haproxy.md</code></a>.
+    </aside>
+  </main>
+
+<!--@include partials/footer.html -->
+</div>
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

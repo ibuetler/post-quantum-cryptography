@@ -1,0 +1,8 @@
+        <div><dt><code>ssl-min-ver TLSv1.3</code></dt><dd>TLS&nbsp;1.3 only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>curves</code></dt><dd>Post-quantum key exchange only. <code>X25519MLKEM768</code> is what Chrome, Edge, Firefox and Safari send; <code>SecP384r1MLKEM1024</code> serves clients that offer the CNSA-strength hybrid. The only difference to Profile A: no classical-only group, so clients without ML-KEM fail the handshake.</dd></div>
+        <div><dt><code>ciphersuites</code></dt><dd>TLS&nbsp;1.3 suites: AES-256-GCM first, then AES-128-GCM and ChaCha20-Poly1305.</dd></div>
+        <div><dt><code>sigalgs</code></dt><dd>Handshake signatures with SHA-384 only: ECDSA P-384 or RSA-PSS. Every current browser offers both. Clients limited to SHA-256 signatures fail.</dd></div>
+        <div><dt><code>crt &times;&nbsp;2</code></dt><dd>ECDSA P-384 certificate, plus RSA-3072 for clients without ECDSA. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
+        <div><dt><code>prefer-client-ciphers</code></dt><dd>The client picks among the allowed suites.</dd></div>
+        <div><dt><code>alpn h2,http/1.1</code></dt><dd>HTTP/2 and HTTP/1.1.</dd></div>
+        <div><dt><code>no-tls-tickets</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
