@@ -4,6 +4,11 @@ Copy/paste configurations to enable post-quantum key exchange (ML-KEM) in Apache
 
 > **Tested with:** Apache 2.4.71 + OpenSSL 3.5.9 (official `httpd:2.4` Docker image, Debian 13), 2026-12-04.
 > Every profile below was loaded and verified with `openssl s_client` handshakes.
+>
+> **Try it locally:** `docker compose up -d --build` in the repo root starts all three profiles
+> (ports 8443, 8444, 8445) with a self-signed lab PKI; `docker compose run --rm test` runs the
+> handshake test matrix. Lab config: [`docker/apache/pqc-profiles.conf`](../docker/apache/pqc-profiles.conf).
+> See [Local PQC lab](../README.md#local-pqc-lab).
 
 | Profile | Use for | Key exchange | Clients |
 |---------|---------|--------------|---------|

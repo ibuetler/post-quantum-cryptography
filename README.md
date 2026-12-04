@@ -12,15 +12,66 @@ concrete, tested settings that an operator can apply and verify.
 ```
 .
 ├── README.md
+├── docker-compose.yml   # local PQC lab: all tested configs, one command
+├── docker/
+│   ├── tools/           # lab PKI generator + handshake tests (OpenSSL 3.5)
+│   └── apache/          # Apache httpd with profiles A, B, C
 ├── YYYY-MM-DD/          # source documents, filed by the date they were collected
 │   └── <document>.pdf
-├── recommendations/     # one file per product (planned)
-│   ├── apache.md
-│   ├── nginx.md
-│   ├── traefik.md
-│   ├── haproxy.md
-│   └── caddy.md
-└── testing/             # how to verify a deployment (planned)
+└── recommendations/     # one file per product
+    ├── apache.md
+    ├── nginx.md
+    ├── traefik.md
+    ├── haproxy.md
+    └── caddy.md
+```
+
+## Local PQC lab
+
+Every tested configuration runs locally with Docker, including a self-signed lab PKI
+(ECDSA P-384 and ML-DSA-87 root CAs and server certificates):
+
+```bash
+docker compose up -d --build
+```
+
+On first start the `pki` service creates the CAs, certificates and keys in `./.pki/`
+(git-ignored); later starts reuse them. Then the servers come up:
+
+| URL | Server | Profile |
+|-----|--------|---------|
+| https://localhost:8443 | Apache | A – Compatible (browsers work) |
+| https://localhost:8444 | Apache | B – Strict hybrid (ML-KEM-1024 only) |
+| https://localhost:8445 | Apache | C – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
+
+Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
+
+```bash
+docker compose run --rm test
+```
+
+Try it yourself with the bundled OpenSSL 3.5 client:
+
+```bash
+docker compose run --rm --entrypoint sh test -c 'echo | openssl s_client -connect apache:8443 -servername pqc.test -CAfile /pki/ca-bundle.crt -brief'
+```
+
+From the host (any curl; LibreSSL or OpenSSL < 3.5 will negotiate classical X25519 on profile A):
+
+```bash
+curl --cacert .pki/ca-p384.crt https://localhost:8443/
+```
+
+To see `X25519MLKEM768` in a browser, trust `.pki/ca-p384.crt` (macOS Keychain Access or
+Firefox → Settings → Certificates → Import), open https://localhost:8443 and check DevTools →
+Security. Remove the CA again afterwards: its key sits unprotected in `.pki/`.
+
+Other commands:
+
+```bash
+docker compose run --rm pki --force && docker compose restart   # new PKI
+docker compose logs -f apache                                    # server logs
+docker compose down                                              # stop
 ```
 
 ## Sources
@@ -102,13 +153,13 @@ Every recommendation should cite its source and say which version it was tested 
 
 ## Status
 
-| Product | Recommendation | Tested |
-|---------|----------------|--------|
-| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 |
-| NGINX | planned | – |
-| Traefik | planned | – |
-| HAProxy | planned | – |
-| Caddy | planned | – |
+| Product | Recommendation | Tested | Lab |
+|---------|----------------|--------|-----|
+| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 8443–8445 |
+| NGINX | planned | – | – |
+| Traefik | planned | – | – |
+| HAProxy | planned | – | – |
+| Caddy | planned | – | – |
 
 ## Disclaimer
 

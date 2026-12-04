@@ -1,0 +1,53 @@
+# PQC lab: local test servers for the configurations in recommendations/.
+#
+#   docker compose up -d --build                 # create lab PKI (once) and start the servers
+#   docker compose run --rm test                 # run the handshake test matrix
+#   docker compose run --rm pki --force          # recreate the lab PKI (then: docker compose restart)
+#   docker compose down                          # stop
+#
+# The lab PKI (self-signed CAs, server certs and keys) is written to ./.pki/ on the host.
+# Lab use only: never reuse these keys in production.
+
+name: pqc-lab
+
+services:
+
+  # One-shot: creates the self-signed CAs and server certificates in ./.pki (skipped if present).
+  pki:
+    build: ./docker/tools
+    image: pqc-lab-tools
+    entrypoint: ["generate-pki"]
+    environment:
+      SERVER_CN: pqc.test
+      SERVER_SAN: DNS:localhost,DNS:pqc.test,DNS:apache,IP:127.0.0.1
+    volumes:
+      - ./.pki:/pki
+
+  # Apache httpd, recommendations/apache.md
+  #   https://localhost:8443  Profile A - compatible (browsers work)
+  #   https://localhost:8444  Profile B - strict hybrid (ML-KEM-1024 only)
+  #   https://localhost:8445  Profile C - CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87)
+  apache:
+    build: ./docker/apache
+    image: pqc-lab-apache
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8444:8444"
+      - "127.0.0.1:8445:8445"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
+  # Handshake test matrix (not started by "up"; run with: docker compose run --rm test).
+  test:
+    image: pqc-lab-tools
+    profiles: ["test"]
+    entrypoint: ["test-apache"]
+    depends_on:
+      apache:
+        condition: service_healthy
+    volumes:
+      - ./.pki:/pki:ro
