@@ -40,17 +40,18 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 
 | URL | Server | Profile |
 |-----|--------|---------|
-| https://localhost:8443 | Apache | A – Compatible (browsers work) |
-| https://localhost:8444 | Apache | B – Strict hybrid (ML-KEM-1024 only) |
-| https://localhost:8445 | Apache | C – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
+| https://localhost:8443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
+| https://localhost:8444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
+| https://localhost:8445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
+| https://localhost:8446 | Apache | D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
 
 Each page shows the TLS details of your own connection (protocol, cipher suite, certificate
 actually served, OpenSSL version) from Apache's `mod_ssl` variables. `mod_ssl` cannot report the
 key exchange group, so check that in the browser's DevTools or with `openssl s_client`.
 Each profile's menu also links to its **Apache configuration** page
-(https://localhost:8443/config.shtml?profile=a, `b`, `c`), which shows the running `<VirtualHost>`
+(https://localhost:8443/config.shtml?profile=a, `b`, `c`, `d`), which shows the running `<VirtualHost>`
 block with the PQC directives highlighted and explained. It is extracted from the config at image build.
-**Compare profiles** (https://localhost:8443/compare.shtml) puts A, B and C side by side and
+**Compare profiles** (https://localhost:8443/compare.shtml) puts A, B, C and D side by side and
 highlights every setting that differs.
 
 Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
@@ -65,10 +66,16 @@ Try it yourself with the bundled OpenSSL 3.5 client:
 docker compose run --rm --entrypoint sh test -c 'echo | openssl s_client -connect apache:8443 -servername pqc.test -CAfile /pki/ca-bundle.crt -brief'
 ```
 
-From the host (any curl; LibreSSL or OpenSSL < 3.5 will negotiate classical X25519 on profile A):
+From the host. macOS's system curl (LibreSSL) has no ML-KEM: it gets Profile A through the classical
+fallback, and is rejected by Profile B with a handshake failure, which is the hardening working as
+intended. A curl linked against OpenSSL ≥ 3.5 (check `curl -V`) connects to both with `X25519MLKEM768`.
 
 ```bash
 curl --cacert .pki/ca-p384.crt https://localhost:8443/
+```
+
+```bash
+curl --cacert .pki/ca-p384.crt https://localhost:8444/
 ```
 
 To see `X25519MLKEM768` in a browser, trust `.pki/ca-p384.crt` (macOS Keychain Access or
@@ -147,12 +154,12 @@ For each product, `recommendations/<product>.md` should answer:
    Go `crypto/tls`, …) that support ML-KEM key exchange.
 2. **Key exchange config**: how to set the group list, for example the hybrid groups
    `X25519MLKEM768` (broad browser support) and `SecP384r1MLKEM1024` (closer to CNSA 2.0,
-   which requires ML-KEM-1024), with a classical fallback.
+   which requires ML-KEM-1024), and the classical fallback as an opt-in only.
 3. **Protocol and cipher config**: TLS 1.3 only (ML-KEM key exchange exists only in TLS 1.3);
    TLS 1.2 only as a documented legacy exception with CNSA 1.0 algorithms. AES-256-GCM / SHA-384.
 4. **Certificates**: what the product supports today (ECDSA P-384, RSA ≥ 3072) and the status
    of ML-DSA certificates.
-5. **Profiles**: a *compatible* profile (public websites) and a *strict* profile (CNSA-aligned,
+5. **Profiles**: a *browser* profile (public websites, post-quantum only) and a *strict* profile (CNSA-aligned,
    internal or national-security systems).
 6. **Verification**: commands to confirm the negotiated group, e.g.
    `openssl s_client -groups X25519MLKEM768 -connect host:443` with OpenSSL ≥ 3.5,
@@ -164,7 +171,7 @@ Every recommendation should cite its source and say which version it was tested 
 
 | Product | Recommendation | Tested | Lab |
 |---------|----------------|--------|-----|
-| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 8443–8445 |
+| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 8443–8446 |
 | NGINX | planned | – | – |
 | Traefik | planned | – | – |
 | HAProxy | planned | – | – |

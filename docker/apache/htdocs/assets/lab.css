@@ -20,7 +20,7 @@
     background: radial-gradient(ellipse at 85% 13%, #7153aa12, transparent 38%), var(--bg);
     min-height: 100vh;
   }
-  .shell { max-width: 960px; margin: 0 auto; padding: 0 44px 64px; }
+  .shell { max-width: 1080px; margin: 0 auto; padding: 0 44px 64px; }
   code, .mono { font: 13px/1.6 ui-monospace, 'SF Mono', Menlo, monospace; }
 
   /* Header */
@@ -128,10 +128,10 @@
   .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
   .switch input { accent-color: var(--accent); width: 16px; height: 16px; }
   .compare-wrap { overflow-x: auto; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 16px; background: var(--panel); }
-  table.compare { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
-  .compare th, .compare td { text-align: left; vertical-align: top; padding: 14px 16px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
-  .compare thead th { border-top: 0; font-size: 15px; font-weight: 600; background: var(--soft); width: 27%; }
-  .compare thead th.corner { width: 19%; color: var(--muted); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; vertical-align: bottom; }
+  table.compare { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 14px; }
+  .compare th, .compare td { text-align: left; vertical-align: top; padding: 14px 12px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+  .compare thead th { border-top: 0; font-size: 15px; font-weight: 600; background: var(--soft); width: 20.5%; }
+  .compare thead th.corner { width: 18%; color: var(--muted); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; vertical-align: bottom; }
   .compare thead a { color: var(--text); text-decoration: none; }
   .compare thead a:hover { color: var(--accent); }
   .compare thead small, .compare tbody th small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
@@ -147,6 +147,7 @@
   .tok { display: inline-flex; align-items: center; gap: 5px; font: 12px/1.5 ui-monospace, monospace; padding: 2px 8px; border-radius: 6px;
     background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
   .tok.diff { background: color-mix(in srgb, var(--accent) 11%, var(--panel)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .tok-name { min-width: 0; overflow-wrap: normal; }
   .tok b { font: 700 9px/1 system-ui, sans-serif; letter-spacing: .5px; padding: 2px 4px; border-radius: 3px; background: var(--violet); color: var(--panel); }
   .absent { color: var(--muted); font-style: italic; font-size: 13px; }
   .verdict { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; }
@@ -155,14 +156,25 @@
   .verdict.part { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
   .hint { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 
+  /* Key exchange verdict on the status page */
+  .kx { margin: 14px 0 0 26px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .kx-pq, .kx-mixed { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 999px; }
+  .kx-pq { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .kx-pq b { font: 700 9px/1 system-ui, sans-serif; letter-spacing: .5px; padding: 2px 4px; border-radius: 3px; background: var(--violet); color: var(--panel); }
+  .kx-mixed { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .kx-why { font-size: 13px; color: var(--muted); }
+  .kx-why code { font-size: 12px; color: var(--text); }
+  .kx-cell .kx-why { display: block; margin-top: 6px; }
+
   @media (max-width: 760px) {
     .menu-panel { right: auto; left: 0; }
+    .profiles { flex-wrap: wrap; border-radius: 18px; }
     .explain dl > div { grid-template-columns: 1fr; }
     .shell { padding: 0 22px 48px; }
     .topbar { flex-direction: column; align-items: flex-start; }
     .groups { grid-template-columns: 1fr; }
     dl > div { grid-template-columns: 1fr; gap: 2px; padding: 12px 18px; }
     .overview { padding: 24px; }
-    .overview p, .chips { margin-left: 0; }
+    .overview p, .chips, .kx { margin-left: 0; }
     h1 { letter-spacing: -1.4px; }
   }

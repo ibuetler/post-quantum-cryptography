@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 
 esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
-for p in A B C; do
+for p in A B C D; do
     lower=$(echo "$p" | tr A-Z a-z)
     awk -v p="$p" '
         $0 ~ "^# Profile " p " " { on = 1 }
@@ -33,6 +33,16 @@ for p in A B C; do
         $1 == "SSLSessionTickets"                             { print "tickets\t" $2 }
     ' "$OUT/profile-$lower.raw" > "$OUT/profile-$lower.tsv"
     rm "$OUT/profile-$lower.raw"
+
+    # Key exchange snippet for the status page (/config/kx-A.html etc.). mod_ssl cannot report the
+    # negotiated group, but if every allowed group is ML-KEM based, any successful handshake was post-quantum.
+    groups=$(awk -F'\t' '$1 == "groups" { print $2 }' "$OUT/profile-$lower.tsv")
+    list=$(echo "$groups" | tr ':' '\n' | sed 's|.*|<code>&</code>|' | paste -sd' ' - | sed 's|</code> <code>|</code>, <code>|g')
+    if [ -n "$groups" ] && ! echo "$groups" | tr ':' '\n' | grep -qv 'MLKEM'; then
+        printf '<span class="kx-pq"><b>PQ</b>Post-quantum</span><span class="kx-why">This profile allows only ML-KEM groups (%s), so this connection used one of them.</span>\n' "$list" > "$OUT/kx-$p.html"
+    else
+        printf '<span class="kx-mixed">Not guaranteed</span><span class="kx-why">Allowed groups: %s. Classical groups are allowed, check the client side.</span>\n' "${list:-OpenSSL default}" > "$OUT/kx-$p.html"
+    fi
 done
 
 # Global directives that every profile depends on

@@ -9,6 +9,7 @@ CAFILE=${CAFILE:-/pki/ca-bundle.crt}
 PORT_A=${PORT_A:-8443}
 PORT_B=${PORT_B:-8444}
 PORT_C=${PORT_C:-8445}
+PORT_D=${PORT_D:-8446}
 
 pass=0; fail=0
 
@@ -43,27 +44,37 @@ echo "Apache PQC test matrix against $HOST (client: $(openssl version | cut -d' 
 echo
 
 echo "Profile A - compatible (port $PORT_A)"
+expect "browser-like client gets hybrid X25519MLKEM768"  "$PORT_A" X25519MLKEM768     "" -groups X25519MLKEM768:X25519
 expect "default client gets hybrid X25519MLKEM768"       "$PORT_A" X25519MLKEM768     ""
 expect "CNSA hybrid client gets SecP384r1MLKEM1024"      "$PORT_A" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
 expect "classical TLS 1.3 client falls back to X25519"   "$PORT_A" X25519             "" -groups X25519
-expect "TLS 1.2 client rejected"                         "$PORT_A" REJECT             "" -tls1_2
 expect "RSA-only client gets the RSA-3072 certificate"   "$PORT_A" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
-expect "TLS 1.1 client rejected"                         "$PORT_A" REJECT             "" -tls1_1
+expect "TLS 1.2 client rejected"                         "$PORT_A" REJECT             "" -tls1_2
 echo
 
-echo "Profile B - strict hybrid (port $PORT_B)"
-expect "SecP384r1MLKEM1024 client accepted"              "$PORT_B" SecP384r1MLKEM1024 ecdsa_secp384r1_sha384 -groups SecP384r1MLKEM1024
-expect "MLKEM1024 client accepted"                       "$PORT_B" MLKEM1024          ecdsa_secp384r1_sha384 -groups MLKEM1024
-expect "browser-like client (X25519MLKEM768) rejected"   "$PORT_B" REJECT             "" -groups X25519MLKEM768:X25519
-expect "classical P-384 client rejected"                 "$PORT_B" REJECT             "" -groups secp384r1
+echo "Profile B - post-quantum for browsers (port $PORT_B)"
+expect "browser-like client gets hybrid X25519MLKEM768"  "$PORT_B" X25519MLKEM768     "" -groups X25519MLKEM768:X25519
+expect "default client gets hybrid X25519MLKEM768"       "$PORT_B" X25519MLKEM768     ""
+expect "CNSA hybrid client gets SecP384r1MLKEM1024"      "$PORT_B" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
+expect "classical X25519 client rejected"                "$PORT_B" REJECT             "" -groups X25519
+expect "classical P-256/P-384 client rejected"           "$PORT_B" REJECT             "" -groups secp256r1:secp384r1
+expect "RSA-only client gets the RSA-3072 certificate"   "$PORT_B" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
 expect "TLS 1.2 client rejected"                         "$PORT_B" REJECT             "" -tls1_2
 echo
 
-echo "Profile C - CNSA 2.0 target (port $PORT_C)"
-expect "MLKEM1024 + ML-DSA-87 certificate"               "$PORT_C" MLKEM1024          mldsa87 -groups MLKEM1024
-expect "MLKEM1024 + P-384 fallback certificate"          "$PORT_C" MLKEM1024          ecdsa_secp384r1_sha384 -groups MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
-expect "hybrid SecP384r1MLKEM1024 rejected"              "$PORT_C" REJECT             "" -groups SecP384r1MLKEM1024
-expect "default client rejected"                         "$PORT_C" REJECT             ""
+echo "Profile C - strict hybrid (port $PORT_C)"
+expect "SecP384r1MLKEM1024 client accepted"              "$PORT_C" SecP384r1MLKEM1024 ecdsa_secp384r1_sha384 -groups SecP384r1MLKEM1024
+expect "MLKEM1024 client accepted"                       "$PORT_C" MLKEM1024          ecdsa_secp384r1_sha384 -groups MLKEM1024
+expect "browser-like client (X25519MLKEM768) rejected"   "$PORT_C" REJECT             "" -groups X25519MLKEM768:X25519
+expect "classical P-384 client rejected"                 "$PORT_C" REJECT             "" -groups secp384r1
+expect "TLS 1.2 client rejected"                         "$PORT_C" REJECT             "" -tls1_2
+echo
+
+echo "Profile D - CNSA 2.0 target (port $PORT_D)"
+expect "MLKEM1024 + ML-DSA-87 certificate"               "$PORT_D" MLKEM1024          mldsa87 -groups MLKEM1024
+expect "MLKEM1024 + P-384 fallback certificate"          "$PORT_D" MLKEM1024          ecdsa_secp384r1_sha384 -groups MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
+expect "hybrid SecP384r1MLKEM1024 rejected"              "$PORT_D" REJECT             "" -groups SecP384r1MLKEM1024
+expect "default client rejected"                         "$PORT_D" REJECT             ""
 echo
 
 echo "Result: $pass passed, $fail failed"

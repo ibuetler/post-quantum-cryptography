@@ -5,16 +5,17 @@ Copy/paste configurations to enable post-quantum key exchange (ML-KEM) in Apache
 > **Tested with:** Apache 2.4.71 + OpenSSL 3.5.9 (official `httpd:2.4` Docker image, Debian 13), 2026-12-04.
 > Every profile below was loaded and verified with `openssl s_client` handshakes.
 >
-> **Try it locally:** `docker compose up -d --build` in the repo root starts all three profiles
-> (ports 8443, 8444, 8445) with a self-signed lab PKI; `docker compose run --rm test` runs the
+> **Try it locally:** `docker compose up -d --build` in the repo root starts all four profiles
+> (ports 8443–8446) with a self-signed lab PKI; `docker compose run --rm test` runs the
 > handshake test matrix. Lab config: [`docker/apache/pqc-profiles.conf`](../docker/apache/pqc-profiles.conf).
 > See [Local PQC lab](../README.md#local-pqc-lab).
 
 | Profile | Use for | Key exchange | Clients |
 |---------|---------|--------------|---------|
-| [A – Compatible](#profile-a--compatible-public-websites) | Public websites | TLS 1.3 only; hybrid `X25519MLKEM768` first, classical fallback | All current browsers; TLS 1.2-only clients fail |
-| [B – Strict, hybrid](#profile-b--strict-cnsa-transitional-hybrid) | Internal / high-assurance, CNSA 2.0 transition | `SecP384r1MLKEM1024`, `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
-| [C – CNSA 2.0 target](#profile-c--cnsa-20-target-pure-pqc) | Internal, full PQC incl. ML-DSA certificate | `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
+| [A – Compatible](#profile-a--compatible-public-websites) | Public websites, all TLS 1.3 clients | Hybrid ML-KEM first, classical fallback | All TLS 1.3 clients; ML-KEM clients get PQ |
+| [B – Post-quantum for browsers](#profile-b--post-quantum-for-browsers-public-websites) | Public websites, modern clients | Hybrid `X25519MLKEM768` / `SecP384r1MLKEM1024` only | Current browsers; clients without ML-KEM fail |
+| [C – Strict, hybrid](#profile-c--strict-cnsa-transitional-hybrid) | Internal / high-assurance, CNSA 2.0 transition | `SecP384r1MLKEM1024`, `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
+| [D – CNSA 2.0 target](#profile-d--cnsa-20-target-pure-pqc) | Internal, full PQC incl. ML-DSA certificate | `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
 
 ---
 
@@ -59,8 +60,10 @@ Save **one** profile as a drop-in file. Settings in the global context are inher
 ### Profile A – Compatible (public websites)
 
 TLS 1.3 only. Hybrid ML-KEM for every client that supports it (current Chrome, Edge, Firefox, Safari,
-curl/OpenSSL ≥ 3.5), classical ECDHE for TLS 1.3 clients without ML-KEM. Safe for public sites today:
-every current browser speaks TLS 1.3.
+curl/OpenSSL ≥ 3.5), classical ECDHE for TLS 1.3 clients without ML-KEM. The safe first step for public
+sites: nobody who speaks TLS 1.3 is locked out, and every modern client already gets post-quantum key
+exchange. Once your traffic shows that the classical fallback is no longer used, move to
+[Profile B](#profile-b--post-quantum-for-browsers-public-websites).
 
 TLS 1.2 is off on purpose. The ML-KEM key exchange exists only in TLS 1.3, so a TLS 1.2 connection is
 always classical. Only clients that cannot do TLS 1.3 at all fail, mainly very old operating systems,
@@ -74,9 +77,10 @@ Java 8 before update 261 and old embedded devices. If you must serve them, see
 # TLS 1.3 only: ML-KEM key exchange exists only in TLS 1.3
 SSLProtocol             -all +TLSv1.3
 
-# Key exchange: PQC hybrids first, classical fallback.
+# Key exchange: post-quantum hybrids first, classical fallback.
 # X25519MLKEM768     = what browsers send today
 # SecP384r1MLKEM1024 = CNSA 2.0-strength hybrid for clients that offer it
+# X25519, secp384r1, secp256r1 = classical, for clients without ML-KEM (no PQ protection)
 SSLOpenSSLConfCmd       Groups X25519MLKEM768:SecP384r1MLKEM1024:X25519:secp384r1:secp256r1
 
 # TLS 1.3 cipher suites
@@ -104,30 +108,89 @@ Vhost (ECDSA P-384 certificate, optional RSA-3072 certificate for clients withou
 
 Tested result:
 
-| Client | Negotiated |
-|--------|-----------|
+| Client | Result |
+|--------|--------|
+| Browser-like client (`-groups X25519MLKEM768:X25519`) | TLS 1.3, `X25519MLKEM768` |
 | OpenSSL 3.5 default | TLS 1.3, `X25519MLKEM768`, `TLS_AES_256_GCM_SHA384` |
-| Classical TLS 1.3 client (`-groups X25519`) | TLS 1.3, `X25519` (fallback works) |
+| CNSA hybrid client (`-groups SecP384r1MLKEM1024`) | TLS 1.3, `SecP384r1MLKEM1024` |
+| Classical TLS 1.3 client (`-groups X25519`) | TLS 1.3, `X25519` (fallback, no PQ protection) |
 | RSA-only TLS 1.3 client (`-sigalgs rsa_pss_rsae_sha256`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
 | TLS 1.2 client | Rejected (protocol version) |
 
 #### Legacy exception: TLS 1.2
 
-Not recommended. Use only for a documented list of clients that cannot do TLS 1.3, on a separate vhost
-if possible, and record it in the mitigation plan (NSA PP-26-4956, action 2). These connections never get
-post-quantum key exchange. Add to Profile A:
+Not recommended. These connections get **no post-quantum protection**: TLS 1.2 cannot use ML-KEM.
+Use it only for a documented list of clients, on a separate vhost if possible, and record it in the
+mitigation plan (NSA PP-26-4956, action 2). Only works together with Profile A's classical groups:
 
 ```apache
-# LEGACY EXCEPTION — TLS 1.2 without post-quantum protection
+# LEGACY EXCEPTION — TLS 1.2, always classical (needs Profile A's classical Groups)
 SSLProtocol             -all +TLSv1.2 +TLSv1.3
-# TLS 1.2 cipher suites (ECDHE only, AEAD only)
 SSLCipherSuite          ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
 ```
 
 Tested earlier with this exception: TLS 1.2 clients negotiated `ECDHE-ECDSA-AES256-GCM-SHA384`
-(`ECDHE-RSA-AES256-GCM-SHA384` with the RSA certificate).
+(`ECDHE-RSA-AES256-GCM-SHA384` with the RSA certificate), while ML-KEM clients still got `X25519MLKEM768`.
 
-### Profile B – Strict CNSA transitional (hybrid)
+### Profile B – Post-quantum for browsers (public websites)
+
+TLS 1.3 with **post-quantum key exchange only**. The allowed groups are the hybrids `X25519MLKEM768`
+(what browsers send) and `SecP384r1MLKEM1024`, so every connection that succeeds is post-quantum.
+There is no classical fallback: this is [Profile A](#profile-a--compatible-public-websites) without
+the classical groups.
+
+Clients that connect: current Chrome, Edge and Firefox, Safari on iOS/macOS 26, curl and other tools
+built on OpenSSL ≥ 3.5, and Go ≥ 1.24 programs. Clients that fail: older browser versions, macOS's system
+`curl` (LibreSSL), OpenSSL < 3.5, and many crawlers, monitoring probes and API clients. Check your traffic
+before you deploy this on a public site; if those clients matter, use Profile A.
+
+```apache
+# /etc/apache2/conf-available/pqc-tls.conf  — Profile B: post-quantum for browsers
+# Requires mod_ssl linked against OpenSSL >= 3.5
+
+# TLS 1.3 only: ML-KEM key exchange exists only in TLS 1.3
+SSLProtocol             -all +TLSv1.3
+
+# Key exchange: post-quantum hybrids only, no classical fallback.
+# X25519MLKEM768     = what browsers send today
+# SecP384r1MLKEM1024 = CNSA 2.0-strength hybrid for clients that offer it
+SSLOpenSSLConfCmd       Groups X25519MLKEM768:SecP384r1MLKEM1024
+
+# TLS 1.3 cipher suites
+SSLCipherSuite          TLSv1.3 TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
+
+SSLHonorCipherOrder     off
+SSLSessionTickets       off
+```
+
+Vhost (ECDSA P-384 certificate, optional RSA-3072 certificate for clients without ECDSA):
+
+```apache
+<VirtualHost *:443>
+    ServerName example.com
+    SSLEngine on
+
+    SSLCertificateFile    /etc/ssl/example.com/server-p384.crt
+    SSLCertificateKeyFile /etc/ssl/example.com/server-p384.key
+
+    # Optional second certificate for clients without ECDSA support
+    SSLCertificateFile    /etc/ssl/example.com/server-rsa3072.crt
+    SSLCertificateKeyFile /etc/ssl/example.com/server-rsa3072.key
+</VirtualHost>
+```
+
+Tested result:
+
+| Client | Result |
+|--------|--------|
+| Browser-like client (`-groups X25519MLKEM768:X25519`) | TLS 1.3, `X25519MLKEM768` |
+| OpenSSL 3.5 default | TLS 1.3, `X25519MLKEM768`, `TLS_AES_256_GCM_SHA384` |
+| CNSA hybrid client (`-groups SecP384r1MLKEM1024`) | TLS 1.3, `SecP384r1MLKEM1024` |
+| RSA-only TLS 1.3 client (`-sigalgs rsa_pss_rsae_sha256`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
+| Classical client (`-groups X25519`, `secp256r1:secp384r1`) | Rejected (handshake failure) |
+| TLS 1.2 client | Rejected (protocol version) |
+
+### Profile C – Strict CNSA transitional (hybrid)
 
 TLS 1.3 only, ML-KEM-1024 based key exchange only, AES-256 / SHA-384 only, classical P-384
 certificate. Matches CNSA 2.0 key establishment and CNSA 1.0 authentication.
@@ -135,7 +198,7 @@ certificate. Matches CNSA 2.0 key establishment and CNSA 1.0 authentication.
 service-to-service traffic where you control the clients.
 
 ```apache
-# /etc/apache2/conf-available/pqc-tls.conf  — Profile B: strict, hybrid
+# /etc/apache2/conf-available/pqc-tls.conf  — Profile C: strict, hybrid
 # Requires mod_ssl linked against OpenSSL >= 3.5
 
 SSLProtocol             -all +TLSv1.3
@@ -171,7 +234,7 @@ Tested result:
 | OpenSSL 3.5 default, `X25519MLKEM768`, `secp384r1` | Rejected (handshake failure) |
 | TLS 1.2 | Rejected (protocol version) |
 
-### Profile C – CNSA 2.0 target (pure PQC)
+### Profile D – CNSA 2.0 target (pure PQC)
 
 Pure `MLKEM1024` key exchange **and** an ML-DSA-87 certificate. A P-384 certificate is configured
 alongside so clients that cannot verify ML-DSA still authenticate classically.
@@ -179,7 +242,7 @@ alongside so clients that cannot verify ML-DSA still authenticate classically.
 use a private CA.
 
 ```apache
-# /etc/apache2/conf-available/pqc-tls.conf  — Profile C: CNSA 2.0 target
+# /etc/apache2/conf-available/pqc-tls.conf  — Profile D: CNSA 2.0 target
 # Requires mod_ssl linked against OpenSSL >= 3.5
 
 SSLProtocol             -all +TLSv1.3
@@ -239,7 +302,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -sha384 -nodes
   -addext "basicConstraints=critical,CA:FALSE"
 ```
 
-**RSA 3072** (optional fallback in Profile A):
+**RSA 3072** (optional fallback in Profiles A and B):
 
 ```bash
 openssl req -new -newkey rsa:3072 -sha384 -nodes \
@@ -247,7 +310,7 @@ openssl req -new -newkey rsa:3072 -sha384 -nodes \
   -subj "/CN=example.com" -addext "subjectAltName=DNS:example.com"
 ```
 
-**ML-DSA-87** (Profile C, private CA only):
+**ML-DSA-87** (Profile D, private CA only):
 
 ```bash
 # Key + CSR for your private CA
@@ -304,19 +367,17 @@ Run from a machine with OpenSSL ≥ 3.5 (`openssl version`).
 ```bash
 HOST=example.com
 
-# Profile A: expect "Negotiated TLS1.3 group: X25519MLKEM768"
+# Profiles A and B: expect "Negotiated TLS1.3 group: X25519MLKEM768"
 echo | openssl s_client -connect $HOST:443 -servername $HOST -brief 2>&1 | grep -E "Protocol|Ciphersuite|group"
 
-# Classical client still works (Profile A only)
-echo | openssl s_client -connect $HOST:443 -servername $HOST -groups X25519 -brief 2>&1 | grep -E "Protocol|group"
-
-# Profile B: expect "Negotiated TLS1.3 group: SecP384r1MLKEM1024"
+# Profile C: expect "Negotiated TLS1.3 group: SecP384r1MLKEM1024"
 echo | openssl s_client -connect $HOST:443 -servername $HOST -groups SecP384r1MLKEM1024 -brief 2>&1 | grep -E "Protocol|Ciphersuite|group"
 
-# Profile C: expect "group: MLKEM1024" and "Signature type: mldsa87"
+# Profile D: expect "group: MLKEM1024" and "Signature type: mldsa87"
 echo | openssl s_client -connect $HOST:443 -servername $HOST -groups MLKEM1024 -brief 2>&1 | grep -E "Protocol|Signature type|group"
 
-# Strict profiles must reject classical key exchange: expect "handshake failure"
+# Profiles B, C, D must reject classical key exchange: expect "handshake failure"
+# (Profile A connects with X25519 instead: that's its classical fallback)
 echo | openssl s_client -connect $HOST:443 -servername $HOST -groups X25519 2>&1 | grep -E "alert|group"
 ```
 
@@ -340,10 +401,10 @@ key-exchange variable. Verify the group from the client side as above.
 |---------|-------|-----|
 | Apache fails to start with `AH02407` / `AH02312`, although `configtest` said `Syntax OK` | OpenSSL < 3.5 (or a typo) — unknown group name | Upgrade OpenSSL / distribution, see [step 1](#1-check-prerequisites); check spelling against `openssl list -tls-groups` |
 | Handshake works but group is `X25519` | A vhost overrides `Groups`/`Curves`, or the client has no PQC | `grep -rn SSLOpenSSLConfCmd` in the config; test with `-groups X25519MLKEM768` |
-| Browsers fail on Profile B or C | Expected: browsers only offer `X25519MLKEM768` | Use Profile A for anything browsers reach |
+| Browsers fail on Profile C or D | Expected: browsers only offer `X25519MLKEM768` | Use Profile A or B for anything browsers reach |
 | `SSL alert number 40` | No common group, cipher or signature algorithm | Compare client `-groups` / `-sigalgs` with the profile |
 | `server certificate is a CA certificate` warning | Self-signed test cert without `basicConstraints=CA:FALSE` | Harmless for testing; use the commands in [step 3](#3-certificates) |
-| Larger handshakes / middlebox drops | ML-KEM key shares (and ML-DSA certs) are bigger and may span several packets | Update or bypass broken middleboxes; fall back to Profile A |
+| Larger handshakes / middlebox drops | ML-KEM key shares (and ML-DSA certs) are bigger and may span several packets | Update or bypass broken middleboxes; Profile A lets affected clients fall back to classical |
 
 ---
 

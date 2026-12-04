@@ -14,7 +14,7 @@
   <main>
     <p class="eyebrow">Apache httpd &middot; compare</p>
     <h1>Compare <span>profiles</span></h1>
-    <p class="intro">The three profiles side by side. Values shared by every profile stay neutral;
+    <p class="intro">The four profiles side by side. Values shared by every profile stay neutral;
       values that differ are highlighted, so the trade-offs stand out.</p>
 
     <div class="compare-toolbar">
@@ -32,26 +32,30 @@
           <tr>
             <th class="corner">Setting</th>
             <th><a data-cfg="a">Profile A</a><small>Compatible &middot; port 8443</small></th>
-            <th><a data-cfg="b">Profile B</a><small>Strict hybrid &middot; port 8444</small></th>
-            <th><a data-cfg="c">Profile C</a><small>CNSA 2.0 target &middot; port 8445</small></th>
+            <th><a data-cfg="b">Profile B</a><small>PQ for browsers &middot; port 8444</small></th>
+            <th><a data-cfg="c">Profile C</a><small>Strict hybrid &middot; port 8445</small></th>
+            <th><a data-cfg="d">Profile D</a><small>CNSA 2.0 target &middot; port 8446</small></th>
           </tr>
         </thead>
         <tbody id="assessment">
-          <tr class="section"><th colspan="4">Outcome <small>tested with the lab's handshake matrix</small></th></tr>
+          <tr class="section"><th colspan="5">Outcome <small>tested with the lab's handshake matrix</small></th></tr>
           <tr class="differs">
             <th>Browsers connect</th>
-            <td><span class="verdict yes">Yes</span></td>
+            <td><span class="verdict yes">Yes</span> <span class="hint">also older clients without ML-KEM</span></td>
+            <td><span class="verdict yes">Yes</span> <span class="hint">current Chrome, Edge, Firefox, Safari</span></td>
             <td><span class="verdict no">No</span> <span class="hint">no browser offers ML-KEM-1024</span></td>
             <td><span class="verdict no">No</span> <span class="hint">no browser offers ML-KEM-1024</span></td>
           </tr>
           <tr class="differs">
             <th>Post-quantum key exchange</th>
             <td><span class="verdict part">Preferred</span> <span class="hint">hybrid ML-KEM, classical fallback</span></td>
+            <td><span class="verdict yes">Required</span> <span class="hint">hybrid ML-KEM-768 or ML-KEM-1024</span></td>
             <td><span class="verdict yes">Required</span> <span class="hint">ML-KEM-1024, hybrid or pure</span></td>
             <td><span class="verdict yes">Required</span> <span class="hint">pure ML-KEM-1024</span></td>
           </tr>
           <tr class="differs">
             <th>Post-quantum authentication</th>
+            <td><span class="verdict no">No</span> <span class="hint">P-384 / RSA-3072 certificates</span></td>
             <td><span class="verdict no">No</span> <span class="hint">P-384 / RSA-3072 certificates</span></td>
             <td><span class="verdict no">No</span> <span class="hint">P-384 certificate</span></td>
             <td><span class="verdict yes">Yes</span> <span class="hint">ML-DSA-87, P-384 fallback</span></td>
@@ -59,19 +63,21 @@
           <tr class="differs">
             <th>CNSA 2.0 key establishment</th>
             <td><span class="verdict no">No</span> <span class="hint">accepts ML-KEM-768 and classical</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">accepts ML-KEM-768 (hybrid)</span></td>
             <td><span class="verdict yes">Yes</span></td>
             <td><span class="verdict yes">Yes</span></td>
           </tr>
           <tr class="differs">
             <th>Use for</th>
-            <td>Public websites</td>
+            <td>Public websites, all clients</td>
+            <td>Public websites, modern clients</td>
             <td>Internal services, APIs</td>
             <td>Internal, full PQC</td>
           </tr>
         </tbody>
         <tbody id="config-rows">
-          <tr class="section"><th colspan="4">Configuration <small>from the running Apache config</small></th></tr>
-          <tr><td colspan="4" class="loading">Loading configuration&hellip;</td></tr>
+          <tr class="section"><th colspan="5">Configuration <small>from the running Apache config</small></th></tr>
+          <tr><td colspan="5" class="loading">Loading configuration&hellip;</td></tr>
         </tbody>
       </table>
     </div>

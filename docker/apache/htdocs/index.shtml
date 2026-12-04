@@ -22,6 +22,7 @@
         <h2 id="overview-title">Encrypted with <span id="proto"><!--#echo var="SSL_PROTOCOL" --></span></h2>
       </div>
       <p>Cipher suite <code><!--#echo var="SSL_CIPHER" --></code>, <!--#echo var="SSL_CIPHER_USEKEYSIZE" -->-bit key.</p>
+      <div class="kx"><!--#include virtual="/config/kx-${PQC_PROFILE}.html" --></div>
       <div class="chips">
         <span class="chip" title="Certificate key"><!--#echo var="SSL_SERVER_A_KEY" --></span>
         <span class="chip" title="TLS library"><!--#echo var="SSL_VERSION_LIBRARY" --></span>
@@ -35,7 +36,7 @@
         <dl>
           <div><dt>Protocol</dt><dd><code><!--#echo var="SSL_PROTOCOL" --></code></dd></div>
           <div><dt>Cipher suite</dt><dd><code><!--#echo var="SSL_CIPHER" --></code></dd></div>
-          <div><dt>Key exchange</dt><dd><span class="na">not exposed by mod_ssl</span></dd></div>
+          <div><dt>Key exchange</dt><dd class="kx-cell"><!--#include virtual="/config/kx-${PQC_PROFILE}.html" --></dd></div>
           <div><dt>Session</dt><dd><code><!--#echo var="SSL_SESSION_RESUMED" --></code></dd></div>
           <div><dt>SNI</dt><dd><code><!--#echo var="SSL_TLS_SNI" --></code></dd></div>
         </dl>
@@ -64,11 +65,12 @@
     </div>
 
     <aside class="note">
-      <strong>Which key exchange did you get?</strong>
-      Apache's <code>mod_ssl</code> has no variable for the negotiated group, so this page cannot show whether
-      the connection used <code>X25519MLKEM768</code>. Check it on the client side: Chrome or Edge DevTools &rarr;
-      <em>Privacy and security</em>, or <code>openssl s_client -connect localhost:<!--#echo var="SERVER_PORT" --> -brief</code>
-      with OpenSSL&nbsp;3.5+.
+      <strong>How do we know the key exchange?</strong>
+      Apache's <code>mod_ssl</code> has no variable for the negotiated group. The answer above follows from the
+      configuration: when a profile allows only ML-KEM groups, a client without ML-KEM cannot complete the handshake,
+      so every page you see here was delivered over a post-quantum key exchange. To see the exact group, use
+      Chrome or Edge DevTools &rarr; <em>Privacy and security</em>, or
+      <code>openssl s_client -connect localhost:<!--#echo var="SERVER_PORT" --> -brief</code> with OpenSSL&nbsp;3.5+.
     </aside>
 
     <details class="env">

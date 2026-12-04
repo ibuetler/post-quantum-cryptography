@@ -1,7 +1,7 @@
-// PQC lab: compare page. Builds the configuration rows from /config/profile-{a,b,c}.tsv
+// PQC lab: compare page. Builds the configuration rows from /config/profile-{a,b,c,d}.tsv
 // (extracted from the running Apache config at image build) and highlights differences.
 (function () {
-  var PROFILES = ['a', 'b', 'c'];
+  var PROFILES = ['a', 'b', 'c', 'd'];
 
   var CERT_NAMES = { 'server-p384.crt': 'ECDSA P-384', 'server-rsa3072.crt': 'RSA 3072', 'server-mldsa87.crt': 'ML-DSA-87' };
 
@@ -83,7 +83,13 @@
           list.forEach(function (t) {
             var chip = el('span', 'tok' + (common(t) ? '' : ' diff') + (isPQ(t) ? ' pq' : ''));
             if (isPQ(t)) chip.appendChild(el('b', null, 'PQ'));
-            chip.appendChild(document.createTextNode(t));
+            // Allow long names (TLS_CHACHA20_POLY1305_SHA256) to break after "_" so four columns fit
+            var name = el('span', 'tok-name');
+            t.split(/(?<=_)/).forEach(function (part, i) {
+              if (i) name.appendChild(document.createElement('wbr'));
+              name.appendChild(document.createTextNode(part));
+            });
+            chip.appendChild(name);
             wrap.appendChild(chip);
           });
           td.appendChild(wrap);

@@ -9,7 +9,7 @@ COPY extract-config.sh /usr/local/bin/extract-config
 RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf \
  && sh /usr/local/bin/extract-config /usr/local/apache2/conf/extra/pqc-profiles.conf /usr/local/apache2/htdocs/pqc/config
 
-EXPOSE 8443 8444 8445
+EXPOSE 8443 8444 8445 8446
 
 # Healthy once profile A completes a TLS handshake.
 HEALTHCHECK --interval=5s --timeout=5s --start-period=5s --retries=10 \
