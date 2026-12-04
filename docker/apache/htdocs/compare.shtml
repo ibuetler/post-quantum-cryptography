@@ -90,10 +90,7 @@
     </aside>
   </main>
 
-  <footer>
-    <span>PQC Lab &middot; recommendations/apache.md</span>
-    <span>Self-signed lab PKI &middot; not for production</span>
-  </footer>
+<!--#include virtual="/partials/footer.html" -->
 </div>
 <script src="/assets/lab.js"></script>
 <script src="/assets/compare.js"></script>
