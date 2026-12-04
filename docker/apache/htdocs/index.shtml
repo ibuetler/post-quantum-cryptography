@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC lab: Apache profile <!--#echo var="PQC_PROFILE" --></title>
+<style>
+  :root { color-scheme: light dark; --muted: #6b7280; --line: #d1d5db; --accent: #2563eb; }
+  body { font: 15px/1.5 system-ui, -apple-system, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+  .sub { color: var(--muted); margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.5rem; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { width: 34%; font-weight: 600; }
+  td code { font-size: .95em; }
+  h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+  .note { border-left: 3px solid var(--accent); padding: .5rem .9rem; background: rgba(37, 99, 235, .07); }
+  pre { font-size: .8rem; overflow-x: auto; padding: .75rem; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<h1>Apache PQC lab &middot; Profile <!--#echo var="PQC_PROFILE" --></h1>
+<p class="sub"><!--#echo var="PQC_PROFILE_NAME" --> &middot; port <!--#echo var="SERVER_PORT" --></p>
+
+<h2>TLS connection</h2>
+<table>
+  <tr><th>Protocol</th><td><code><!--#echo var="SSL_PROTOCOL" --></code></td></tr>
+  <tr><th>Cipher suite</th><td><code><!--#echo var="SSL_CIPHER" --></code> (<!--#echo var="SSL_CIPHER_USEKEYSIZE" --> bit)</td></tr>
+  <tr><th>Key exchange group</th><td>Not exposed by <code>mod_ssl</code>, see below</td></tr>
+  <tr><th>Session resumed</th><td><code><!--#echo var="SSL_SESSION_RESUMED" --></code></td></tr>
+  <tr><th>SNI</th><td><code><!--#echo var="SSL_TLS_SNI" --></code></td></tr>
+</table>
+
+<h2>Server certificate</h2>
+<table>
+  <tr><th>Certificate key</th><td><code><!--#echo var="SSL_SERVER_A_KEY" --></code></td></tr>
+  <tr><th>Certificate signed with</th><td><code><!--#echo var="SSL_SERVER_A_SIG" --></code></td></tr>
+  <tr><th>Subject</th><td><code><!--#echo var="SSL_SERVER_S_DN" --></code></td></tr>
+  <tr><th>Issuer</th><td><code><!--#echo var="SSL_SERVER_I_DN" --></code></td></tr>
+  <tr><th>Valid until</th><td><code><!--#echo var="SSL_SERVER_V_END" --></code></td></tr>
+</table>
+
+<h2>Server &amp; client</h2>
+<table>
+  <tr><th>TLS library</th><td><code><!--#echo var="SSL_VERSION_LIBRARY" --></code></td></tr>
+  <tr><th>mod_ssl</th><td><code><!--#echo var="SSL_VERSION_INTERFACE" --></code></td></tr>
+  <tr><th>Client address</th><td><code><!--#echo var="REMOTE_ADDR" --></code></td></tr>
+  <tr><th>User agent</th><td><code><!--#echo var="HTTP_USER_AGENT" --></code></td></tr>
+</table>
+
+<p class="note">
+  <strong>Which key exchange was used?</strong> Apache's <code>mod_ssl</code> has no variable for the
+  negotiated group, so this page cannot show whether the connection used <code>X25519MLKEM768</code>.
+  Check it on the client side: in Chrome or Edge open DevTools &rarr; <em>Privacy and security</em>
+  (or <em>Security</em>) and look at the key exchange; or run
+  <code>openssl s_client -connect localhost:<!--#echo var="SERVER_PORT" --> -brief</code> with OpenSSL&nbsp;3.5+.
+</p>
+
+<details>
+  <summary>All environment variables</summary>
+  <pre><!--#printenv --></pre>
+</details>
+
+</body>
+</html>

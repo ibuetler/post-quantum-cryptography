@@ -4,12 +4,9 @@ FROM httpd:2.4
 
 COPY pqc-profiles.conf /usr/local/apache2/conf/extra/pqc-profiles.conf
 
-RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf \
- && for p in a b c; do \
-      mkdir -p /usr/local/apache2/htdocs/profile-$p; \
-      printf '<!doctype html><title>PQC lab: Apache profile %s</title><h1>Apache PQC lab: profile %s</h1>\n' \
-        "$(echo $p | tr a-z A-Z)" "$(echo $p | tr a-z A-Z)" > /usr/local/apache2/htdocs/profile-$p/index.html; \
-    done
+COPY htdocs/ /usr/local/apache2/htdocs/pqc/
+
+RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf
 
 EXPOSE 8443 8444 8445
 

@@ -44,6 +44,10 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 | https://localhost:8444 | Apache | B – Strict hybrid (ML-KEM-1024 only) |
 | https://localhost:8445 | Apache | C – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
 
+Each page shows the TLS details of your own connection (protocol, cipher suite, certificate
+actually served, OpenSSL version) from Apache's `mod_ssl` variables. `mod_ssl` cannot report the
+key exchange group, so check that in the browser's DevTools or with `openssl s_client`.
+
 Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
 
 ```bash
