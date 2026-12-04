@@ -85,19 +85,22 @@ docker compose up -d --build
 ```
 
 On first start the `pki` service creates the CAs, certificates and keys in `./.pki/`
-(git-ignored); later starts reuse them. Then the servers come up:
+(git-ignored); later starts reuse them. Then the servers come up. The landing page is
+http://localhost:8080 (context, links to every test environment, lab CA download); every server runs
+the same four profiles, one port each:
 
-| URL | Server | Profile |
-|-----|--------|---------|
-| http://localhost:8080 | Landing page | Context, links to every test environment, lab CA download |
-| https://localhost:9443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
-| https://localhost:9444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
-| https://localhost:9445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
-| https://localhost:9446 | Apache | D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) |
-| https://localhost:9453 … 9456 | NGINX | the same profiles A – D |
-| https://localhost:9463 … 9466 | HAProxy | the same profiles A – D (D without P-384 fallback, see [haproxy.md](recommendations/haproxy.md)) |
-| https://localhost:9473 … 9476 | Traefik | the same profiles A – D, C and D with hybrid ML-KEM-1024 only (see [traefik.md](recommendations/traefik.md)) |
-| https://localhost:9483 … 9486 | Caddy | profiles A – D as far as Caddy allows: no ML-KEM-1024, C and D use ML-KEM-768 (see [caddy.md](recommendations/caddy.md)) |
+| Profile | Apache httpd | NGINX | HAProxy | Traefik | Caddy | Browsers |
+|---------|--------------|-------|---------|---------|-------|----------|
+| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://localhost:9443) | [:9453](https://localhost:9453) | [:9463](https://localhost:9463) | [:9473](https://localhost:9473) | [:9483](https://localhost:9483) | yes |
+| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://localhost:9444) | [:9454](https://localhost:9454) | [:9464](https://localhost:9464) | [:9474](https://localhost:9474) | [:9484](https://localhost:9484) | yes |
+| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://localhost:9445) | [:9455](https://localhost:9455) | [:9465](https://localhost:9465) | [:9475](https://localhost:9475) | [:9485](https://localhost:9485) | no, needs OpenSSL ≥ 3.5 |
+| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://localhost:9446) | [:9456](https://localhost:9456) | [:9466](https://localhost:9466) | [:9476](https://localhost:9476) | [:9486](https://localhost:9486) | no, needs OpenSSL ≥ 3.5 |
+
+Where a product cannot follow a profile exactly:
+
+- **HAProxy:** D has no P-384 fallback certificate ([haproxy.md](recommendations/haproxy.md)).
+- **Traefik:** C and D use the hybrid `SecP384r1MLKEM1024`; Go has no pure `MLKEM1024` ([traefik.md](recommendations/traefik.md)).
+- **Caddy:** no ML-KEM-1024 at all, so C and D use ML-KEM-768 and C accepts browsers ([caddy.md](recommendations/caddy.md)).
 
 Each page shows the TLS details of your own connection (protocol, cipher suite, OpenSSL version).
 Apache's `mod_ssl` cannot report the key exchange group, so the Apache page derives it from the
