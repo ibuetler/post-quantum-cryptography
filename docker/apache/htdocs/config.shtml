@@ -37,7 +37,7 @@
 
     <section class="config-card">
       <div class="config-head">
-        <span>Running <code>&lt;VirtualHost&gt;</code> from <code>conf/extra/pqc-profiles.conf</code></span>
+        <span>Running <code>&lt;VirtualHost&gt;</code> from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/apache/pqc-profiles.conf" target="_blank" rel="noopener" title="docker/apache/pqc-profiles.conf on GitHub"><code>conf/extra/pqc-profiles.conf</code></a></span>
         <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
       </div>
       <pre class="config" id="cfg-vhost"><!--#include virtual="/config/profile-${P}.inc" --></pre>
@@ -96,7 +96,8 @@
       <strong>Taken from the running server</strong>
       This text is extracted from the Apache configuration when the image is built, so it always matches what
       is running. Lab-only lines for this status page (<code>DocumentRoot</code>, <code>SetEnv</code>) are left out.
-      For production, use the profile as a global drop-in file, see <code>recommendations/apache.md</code>.
+      The full file is <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/apache/pqc-profiles.conf" target="_blank" rel="noopener"><code>docker/apache/pqc-profiles.conf</code></a> in the repository. For production, use the profile
+      as a global drop-in file, see <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/apache.md" target="_blank" rel="noopener"><code>recommendations/apache.md</code></a>.
     </aside>
   </main>
 
