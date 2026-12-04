@@ -28,9 +28,20 @@ concrete, tested settings that an operator can apply and verify.
 Each collected document is listed with its origin and SHA-256, so the copy in this
 repo can be checked against the publisher's original.
 
-| Date | Document | Publisher | Source | SHA-256 |
-|------|----------|-----------|--------|---------|
-| 2026-12-01 | [Immediate Actions to Push Toward Post-Quantum (PP-26-4956, v1.0)](2026-12-04/CSA_Immediate_Actions_Push_Toward_PQC.pdf) | NSA | [media.defense.gov](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) · [press release](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) | `5a77407358a0a585ac3821895e3aeba12503cc3f55a0ee152f4c0d1ebbce786a` |
+| Date | Publisher | Document |
+|------|-----------|----------|
+| 2026-12-01 | NSA | [Immediate Actions to Push Toward Post-Quantum](#nsa-pp-26-4956) |
+
+<a id="nsa-pp-26-4956"></a>
+#### NSA – Immediate Actions to Push Toward Post-Quantum
+
+- **Reference:** Cybersecurity Advisory PP-26-4956, v1.0, December 2026
+- **Local copy:** [`2026-12-04/CSA_Immediate_Actions_Push_Toward_PQC.pdf`](2026-12-04/CSA_Immediate_Actions_Push_Toward_PQC.pdf)
+- **Original:** [media.defense.gov](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF) · [Press release](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+- **SHA-256:**
+  ```
+  5a77407358a0a585ac3821895e3aeba12503cc3f55a0ee152f4c0d1ebbce786a
+  ```
 
 Related: [NSA Post-Quantum Cryptography Resource Hub](https://www.nsa.gov/cybersecurity/post-quantum-cryptography-resource-hub/) ·
 [ONCD/NSA/CISA joint statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
