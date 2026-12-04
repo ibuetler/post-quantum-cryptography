@@ -6,6 +6,7 @@ FROM nginx:1-alpine
 COPY landing/nginx.conf /etc/nginx/conf.d/default.conf
 COPY landing/htdocs/ /usr/share/nginx/html/
 COPY apache/htdocs/assets/lab.css /usr/share/nginx/html/assets/lab.css
+COPY apache/htdocs/favicon.ico apache/htdocs/favicon.svg apache/htdocs/apple-touch-icon.png /usr/share/nginx/html/
 
 EXPOSE 80
 
