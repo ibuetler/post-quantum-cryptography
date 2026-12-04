@@ -46,7 +46,8 @@ echo "Profile A - compatible (port $PORT_A)"
 expect "default client gets hybrid X25519MLKEM768"       "$PORT_A" X25519MLKEM768     ""
 expect "CNSA hybrid client gets SecP384r1MLKEM1024"      "$PORT_A" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
 expect "classical TLS 1.3 client falls back to X25519"   "$PORT_A" X25519             "" -groups X25519
-expect "TLS 1.2 client still connects"                   "$PORT_A" ANY                "" -tls1_2
+expect "TLS 1.2 client rejected"                         "$PORT_A" REJECT             "" -tls1_2
+expect "RSA-only client gets the RSA-3072 certificate"   "$PORT_A" X25519MLKEM768     rsa_pss_rsae_sha256 -sigalgs rsa_pss_rsae_sha256
 expect "TLS 1.1 client rejected"                         "$PORT_A" REJECT             "" -tls1_1
 echo
 

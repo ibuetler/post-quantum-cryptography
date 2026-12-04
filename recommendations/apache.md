@@ -12,7 +12,7 @@ Copy/paste configurations to enable post-quantum key exchange (ML-KEM) in Apache
 
 | Profile | Use for | Key exchange | Clients |
 |---------|---------|--------------|---------|
-| [A – Compatible](#profile-a--compatible-public-websites) | Public websites | Hybrid `X25519MLKEM768` first, classical fallback | All modern browsers; old clients still work |
+| [A – Compatible](#profile-a--compatible-public-websites) | Public websites | TLS 1.3 only; hybrid `X25519MLKEM768` first, classical fallback | All current browsers; TLS 1.2-only clients fail |
 | [B – Strict, hybrid](#profile-b--strict-cnsa-transitional-hybrid) | Internal / high-assurance, CNSA 2.0 transition | `SecP384r1MLKEM1024`, `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
 | [C – CNSA 2.0 target](#profile-c--cnsa-20-target-pure-pqc) | Internal, full PQC incl. ML-DSA certificate | `MLKEM1024` only | OpenSSL ≥ 3.5 clients configured for it; **browsers fail** |
 
@@ -58,14 +58,21 @@ Save **one** profile as a drop-in file. Settings in the global context are inher
 
 ### Profile A – Compatible (public websites)
 
-Hybrid ML-KEM for every client that supports it (current Chrome, Edge, Firefox, Safari, curl/OpenSSL ≥ 3.5),
-classical ECDHE for everything else. Safe to deploy on public sites today.
+TLS 1.3 only. Hybrid ML-KEM for every client that supports it (current Chrome, Edge, Firefox, Safari,
+curl/OpenSSL ≥ 3.5), classical ECDHE for TLS 1.3 clients without ML-KEM. Safe for public sites today:
+every current browser speaks TLS 1.3.
+
+TLS 1.2 is off on purpose. The ML-KEM key exchange exists only in TLS 1.3, so a TLS 1.2 connection is
+always classical. Only clients that cannot do TLS 1.3 at all fail, mainly very old operating systems,
+Java 8 before update 261 and old embedded devices. If you must serve them, see
+[Legacy exception: TLS 1.2](#legacy-exception-tls-12).
 
 ```apache
 # /etc/apache2/conf-available/pqc-tls.conf  — Profile A: compatible
 # Requires mod_ssl linked against OpenSSL >= 3.5
 
-SSLProtocol             -all +TLSv1.2 +TLSv1.3
+# TLS 1.3 only: ML-KEM key exchange exists only in TLS 1.3
+SSLProtocol             -all +TLSv1.3
 
 # Key exchange: PQC hybrids first, classical fallback.
 # X25519MLKEM768     = what browsers send today
@@ -74,14 +81,12 @@ SSLOpenSSLConfCmd       Groups X25519MLKEM768:SecP384r1MLKEM1024:X25519:secp384r
 
 # TLS 1.3 cipher suites
 SSLCipherSuite          TLSv1.3 TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_CHACHA20_POLY1305_SHA256
-# TLS 1.2 cipher suites (ECDHE only, AEAD only)
-SSLCipherSuite          ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
 
 SSLHonorCipherOrder     off
 SSLSessionTickets       off
 ```
 
-Vhost (ECDSA P-384 certificate, optional RSA-3072 certificate for old clients):
+Vhost (ECDSA P-384 certificate, optional RSA-3072 certificate for clients without ECDSA):
 
 ```apache
 <VirtualHost *:443>
@@ -103,8 +108,24 @@ Tested result:
 |--------|-----------|
 | OpenSSL 3.5 default | TLS 1.3, `X25519MLKEM768`, `TLS_AES_256_GCM_SHA384` |
 | Classical TLS 1.3 client (`-groups X25519`) | TLS 1.3, `X25519` (fallback works) |
-| TLS 1.2 client | `ECDHE-ECDSA-AES256-GCM-SHA384` |
-| TLS 1.2, RSA only | `ECDHE-RSA-AES256-GCM-SHA384` (RSA certificate served) |
+| RSA-only TLS 1.3 client (`-sigalgs rsa_pss_rsae_sha256`) | TLS 1.3, `X25519MLKEM768`, RSA-3072 certificate |
+| TLS 1.2 client | Rejected (protocol version) |
+
+#### Legacy exception: TLS 1.2
+
+Not recommended. Use only for a documented list of clients that cannot do TLS 1.3, on a separate vhost
+if possible, and record it in the mitigation plan (NSA PP-26-4956, action 2). These connections never get
+post-quantum key exchange. Add to Profile A:
+
+```apache
+# LEGACY EXCEPTION — TLS 1.2 without post-quantum protection
+SSLProtocol             -all +TLSv1.2 +TLSv1.3
+# TLS 1.2 cipher suites (ECDHE only, AEAD only)
+SSLCipherSuite          ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305
+```
+
+Tested earlier with this exception: TLS 1.2 clients negotiated `ECDHE-ECDSA-AES256-GCM-SHA384`
+(`ECDHE-RSA-AES256-GCM-SHA384` with the RSA certificate).
 
 ### Profile B – Strict CNSA transitional (hybrid)
 

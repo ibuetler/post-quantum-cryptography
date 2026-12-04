@@ -46,11 +46,10 @@
       <h3>What each setting does</h3>
       <dl>
 <!--#if expr="v('P') == 'a'" -->
-        <div><dt><code>SSLProtocol</code></dt><dd>Only <code>TLSv1.2</code> and <code>TLSv1.3</code>; TLS&nbsp;1.0/1.1 and SSL are off.</dd></div>
+        <div><dt><code>SSLProtocol</code></dt><dd><code>TLSv1.3</code> only. TLS&nbsp;1.2 and older are off: every current browser speaks TLS&nbsp;1.3, and only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
         <div><dt><code>Groups</code></dt><dd>Key exchange order. <code>X25519MLKEM768</code> (what browsers send) and <code>SecP384r1MLKEM1024</code> are hybrids: ML-KEM plus a classical curve, so the connection is safe if either holds. <code>X25519</code>, <code>secp384r1</code>, <code>secp256r1</code> are the classical fallback for older clients.</dd></div>
         <div><dt><code>SSLCipherSuite TLSv1.3</code></dt><dd>TLS&nbsp;1.3 suites: AES-256-GCM first, then AES-128-GCM and ChaCha20-Poly1305.</dd></div>
-        <div><dt><code>SSLCipherSuite</code></dt><dd>TLS&nbsp;1.2 suites: ECDHE key exchange with AEAD ciphers only, no CBC, no RSA key transport.</dd></div>
-        <div><dt><code>SSLCertificateFile</code> &times;&nbsp;2</dt><dd>ECDSA P-384 certificate, plus RSA-3072 for clients without ECDSA. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
+        <div><dt><code>SSLCertificateFile</code> &times;&nbsp;2</dt><dd>ECDSA P-384 certificate, plus RSA-3072 (signed with RSA-PSS) for clients without ECDSA. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
         <div><dt><code>SSLHonorCipherOrder off</code></dt><dd>The client picks among the allowed suites, so devices without AES hardware can choose ChaCha20.</dd></div>
         <div><dt><code>SSLSessionTickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
 <!--#elif expr="v('P') == 'b'" -->

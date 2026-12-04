@@ -148,8 +148,8 @@ For each product, `recommendations/<product>.md` should answer:
 2. **Key exchange config**: how to set the group list, for example the hybrid groups
    `X25519MLKEM768` (broad browser support) and `SecP384r1MLKEM1024` (closer to CNSA 2.0,
    which requires ML-KEM-1024), with a classical fallback.
-3. **Protocol and cipher config**: TLS 1.3 preferred, TLS 1.2 only with CNSA 1.0 algorithms,
-   AES-256-GCM / SHA-384.
+3. **Protocol and cipher config**: TLS 1.3 only (ML-KEM key exchange exists only in TLS 1.3);
+   TLS 1.2 only as a documented legacy exception with CNSA 1.0 algorithms. AES-256-GCM / SHA-384.
 4. **Certificates**: what the product supports today (ECDSA P-384, RSA ≥ 3072) and the status
    of ML-DSA certificates.
 5. **Profiles**: a *compatible* profile (public websites) and a *strict* profile (CNSA-aligned,
