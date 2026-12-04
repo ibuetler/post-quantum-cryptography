@@ -24,7 +24,14 @@ Compare profiles: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/comp
 Configuration: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/config.shtml?profile=b) ·
 Traefik, HAProxy and Caddy follow.
 
-The test servers use the self-signed lab CA, so browsers warn on the first visit. Download the CA
+The test servers use the self-signed lab CA, so browsers show *"Your connection is not private"*.
+Because `hacking-lab.com` sends HSTS (`includeSubDomains; preload`), which covers every port of the
+host, the usual *Proceed anyway* link is hidden. In Chrome, Edge or Brave, click on the warning page and
+type `thisisunsafe` (no input field) to continue; in any browser, importing the lab CA (ideally in a
+separate profile, removed after testing) is the clean way. Firefox and Safari have no bypass under HSTS.
+The landing page explains this too.
+
+For the command line, download the CA
 from the landing page ([`ca-p384.crt`](https://post-quantum-crypto.hacking-lab.com/ca/ca-p384.crt) for A–C,
 [`ca-bundle.crt`](https://post-quantum-crypto.hacking-lab.com/ca/ca-bundle.crt) for D's ML-DSA certificate) and pass it to OpenSSL:
 

@@ -54,6 +54,25 @@
     <p class="section-intro">Each environment runs the same four profiles with the product's own configuration
       syntax, on its own four ports. The configuration pages show the exact settings that are running.</p>
 
+    <aside class="cert-hint" id="certificate-warning">
+      <div class="cert-hint-head">
+        <span class="cert-hint-icon" aria-hidden="true">!</span>
+        <h3>Your browser will say <em>&ldquo;Your connection is not private&rdquo;</em></h3>
+      </div>
+      <p>That's expected. The test servers use a certificate from our self-signed lab CA, not a public one: that is
+        the only way to also serve an ML-DSA certificate (Profile D) and to keep the TLS endpoint in the web server
+        under test. Because <code>hacking-lab.com</code> uses HSTS, browsers hide the usual <em>Proceed anyway</em> link.
+        To continue:</p>
+      <ol>
+        <li><b>Chrome, Edge, Brave:</b> click anywhere on the warning page and type <kbd>thisisunsafe</kbd> (there is no
+          input field, just type it). The page loads; Chrome remembers the exception for that server for a while.</li>
+        <li><b>Any browser, the clean way:</b> import <a class="dl" href="/ca/ca-p384.crt" download>pqc-lab-ca-p384.crt</a>
+          as a trusted authority, ideally in a separate browser profile, and remove it after testing.</li>
+        <li><b>Firefox and Safari</b> offer no bypass under HSTS: import the CA, or test with <a href="#try">OpenSSL</a>.</li>
+      </ol>
+      <p class="small">Only do this for the lab ports (9443&ndash;9456). Never bypass a certificate warning on a site you log in to.</p>
+    </aside>
+
     <div class="envs">
       <article class="env live" data-ports="9443 9444 9445 9446">
         <div class="env-head">
@@ -138,7 +157,8 @@
           <div><dt>Profiles A&ndash;C</dt><dd><a class="dl" href="/ca/ca-p384.crt" download>pqc-lab-ca-p384.crt</a> <span class="hint">ECDSA P-384 root</span></dd></div>
           <div><dt>Profile D</dt><dd><a class="dl" href="/ca/ca-bundle.crt" download>pqc-lab-ca-bundle.crt</a> <span class="hint">P-384 and ML-DSA-87 roots</span></dd></div>
         </dl>
-        <p class="small">The test servers use a self-signed lab CA, so browsers warn on first visit. Prefer
+        <p class="small">The test servers use a self-signed lab CA, so browsers warn on first visit
+          (<a href="#certificate-warning">how to continue</a>). Prefer
           <code>-CAfile</code> over installing the CA; if you trust it in a browser, remove it again afterwards.</p>
       </section>
     </div>
