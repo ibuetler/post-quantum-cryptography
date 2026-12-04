@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $profile := placeholder "http.vars.profile" -}}
+{{- $curve := "" -}}{{- if .Req.TLS -}}{{- $curve = printf "%v" .Req.TLS.CurveID -}}{{- end }}
+<title>PQC Lab &middot; Caddy profile {{$profile}}</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+{{include "/partials/header.html"}}
+
+  <main>
+    <p class="eyebrow">Caddy &middot; port {{placeholder "http.request.port"}}</p>
+    <h1>Profile <span>{{$profile}}</span></h1>
+    <p class="intro">{{placeholder "http.vars.profile_name"}}. This page shows the TLS details Caddy sees for your connection.</p>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <span class="dot state-ok" id="proto-dot"></span>
+        <h2 id="overview-title">Encrypted with <span id="proto">{{placeholder "http.request.tls.version" | replace "tls" "TLSv"}}</span></h2>
+      </div>
+      <p>Cipher suite <code>{{placeholder "http.request.tls.cipher_suite"}}</code>, key exchange <code>{{$curve}}</code>.</p>
+      <div class="kx">
+{{- if contains "MLKEM" $curve }}
+        <span class="kx-pq"><b>PQ</b>Post-quantum</span><span class="kx-why">This connection negotiated <code>{{$curve}}</code>, an ML-KEM key exchange.</span>
+{{- else }}
+        <span class="kx-mixed">Classical</span><span class="kx-why">This connection negotiated <code>{{$curve}}</code>, without ML-KEM. Your client did not offer a post-quantum group this profile accepts.</span>
+{{- end }}
+      </div>
+      <div class="chips">
+        <span class="chip" title="Key exchange group">{{$curve}}</span>
+        <span class="chip" title="TLS library">Go crypto/tls {{include "/config/go-version.html" | trim}}</span>
+        <span class="chip" title="Session">{{if eq (placeholder "http.request.tls.resumed") "true"}}Resumed{{else}}Initial{{end}} session</span>
+      </div>
+    </section>
+
+    <div class="groups">
+      <section class="group">
+        <h3>TLS connection</h3>
+        <dl>
+          <div><dt>Protocol</dt><dd><code>{{placeholder "http.request.tls.version" | replace "tls" "TLSv"}}</code></dd></div>
+          <div><dt>Cipher suite</dt><dd><code>{{placeholder "http.request.tls.cipher_suite"}}</code></dd></div>
+          <div><dt>Key exchange</dt><dd><code>{{$curve}}</code></dd></div>
+          <div><dt>HTTP</dt><dd><code>{{placeholder "http.request.proto"}}</code></dd></div>
+          <div><dt>SNI</dt><dd><code>{{or (placeholder "http.request.tls.server_name") "(none)" | html}}</code></dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Server certificate</h3>
+        <dl>
+          <div><dt>Configured</dt><dd>{{include (printf "/config/certs-%s.html" $profile)}}</dd></div>
+          <div><dt>Served</dt><dd class="na-text">The one your client can verify. Caddy has no placeholder for it; check with <code>openssl s_client</code> (<em>Peer signature type</em>).</dd></div>
+        </dl>
+      </section>
+
+      <section class="group wide">
+        <h3>Server &amp; client</h3>
+        <dl>
+          <div><dt>Caddy</dt><dd><code>{{include "/config/caddy-version.html" | trim}}</code></dd></div>
+          <div><dt>TLS library</dt><dd><code>Go crypto/tls {{include "/config/go-version.html" | trim}}</code></dd></div>
+          <div><dt>Client address</dt><dd><code>{{placeholder "http.request.remote.host"}}</code></dd></div>
+          <div><dt>User agent</dt><dd><code>{{or (.Req.Header.Get "User-Agent") "(none)" | html}}</code></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="note">
+      <strong>The key exchange, measured</strong>
+      Caddy's templates can read the TLS state of the connection (<code>.Req.TLS.CurveID</code>), so the key exchange
+      above is what this connection actually used, not a conclusion from the configuration.
+      To check from the command line: <code>openssl s_client -connect <span class="host">localhost</span>:{{placeholder "http.request.port"}} -brief</code> with OpenSSL&nbsp;3.5+.
+    </aside>
+  </main>
+
+{{include "/partials/footer.html"}}
+</div>
+
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $p := .Req.URL.Query.Get "profile" -}}
+{{- if not (has $p (list "a" "b" "c" "d")) }}{{ $p = "a" }}{{ end }}
+<title>PQC Lab &middot; Caddy configuration, profile {{upper $p}}</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+{{include "/partials/header.html"}}
+
+  <main>
+{{include (printf "/config-parts/head-%s.html" $p)}}
+    <section class="config-card">
+      <div class="config-head">
+        <span>Running site block from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/caddy/Caddyfile" target="_blank" rel="noopener" title="docker/caddy/Caddyfile on GitHub"><code>Caddyfile</code></a></span>
+        <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
+      </div>
+      <pre class="config" id="cfg-vhost">{{include (printf "/config/profile-%s.inc" $p)}}</pre>
+    </section>
+    <p class="legend"><i></i> Directives responsible for the PQC hardening</p>
+
+    <section class="explain group">
+      <h3>What each setting does</h3>
+      <dl>
+{{include (printf "/config-parts/explain-%s.html" $p)}}      </dl>
+    </section>
+
+    <section class="group" style="margin-top: 28px">
+      <h3>Global settings and what Caddy cannot do</h3>
+      <section class="config-card">
+        <div class="config-head">
+          <span>Top of the <code>Caddyfile</code></span>
+          <button class="copy" type="button" data-target="cfg-global">Copy</button>
+        </div>
+        <pre class="config" id="cfg-global">{{include "/config/global.inc"}}</pre>
+      </section>
+      <section class="config-card" style="margin-top: 18px">
+        <div class="config-head">
+          <span>Added to the adapted JSON config (not possible in the Caddyfile)</span>
+          <button class="copy" type="button" data-target="cfg-json">Copy</button>
+        </div>
+        <pre class="config" id="cfg-json">"apps": { "tls": { "session_tickets": { "disabled": true } } }</pre>
+      </section>
+    </section>
+
+    <aside class="note">
+      <strong>Taken from the running server</strong>
+      This text is extracted from the Caddyfile when the image is built, so it always matches what is running.
+      Lab-only lines for the status page (<code>import lab-pages</code>, <code>vars profile…</code>) are left out.
+      At start the lab runs <code>caddy adapt</code> and adds the session ticket setting to the JSON, see
+      <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/caddy/pqc-entrypoint.sh" target="_blank" rel="noopener"><code>pqc-entrypoint.sh</code></a>.
+      <code>caddy validate</code> rejects unknown group names, so a typo fails before the reload.
+      For production see <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/caddy.md" target="_blank" rel="noopener"><code>recommendations/caddy.md</code></a>.
+    </aside>
+  </main>
+
+{{include "/partials/footer.html"}}
+</div>
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

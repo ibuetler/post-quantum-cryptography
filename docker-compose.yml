@@ -165,6 +165,29 @@ services:
     image: pqc-lab-traefik-pages
     restart: unless-stopped
 
+  # Caddy, recommendations/caddy.md (ports 9483-9486). Caddy's only post-quantum group is
+  # x25519mlkem768: ML-KEM-1024 (Profiles C and D) is not possible, those ports run the closest config.
+  #   https://localhost:9483  Profile A - compatible
+  #   https://localhost:9484  Profile B - post-quantum for browsers
+  #   https://localhost:9485  Profile C - closest possible: ML-KEM-768 only
+  #   https://localhost:9486  Profile D - ML-DSA certificate, ML-KEM-768
+  caddy:
+    build:
+      context: ./docker
+      dockerfile: caddy/Dockerfile
+    image: pqc-lab-caddy
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    ports:
+      - "${PQC_BIND:-127.0.0.1}:9483:9483"
+      - "${PQC_BIND:-127.0.0.1}:9484:9484"
+      - "${PQC_BIND:-127.0.0.1}:9485:9485"
+      - "${PQC_BIND:-127.0.0.1}:9486:9486"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
   # Handshake test matrix (not started by "up"; run with: docker compose run --rm test).
   test:
     image: pqc-lab-tools
@@ -180,6 +203,8 @@ services:
       traefik:
         condition: service_healthy
       traefik-d:
+        condition: service_healthy
+      caddy:
         condition: service_healthy
     volumes:
       - ./.pki:/pki:ro

@@ -75,7 +75,7 @@
           as a trusted authority, ideally in a separate browser profile, and remove it after testing.</li>
         <li><b>Firefox and Safari</b> offer no bypass under HSTS: import the CA, or test with <a href="#try">OpenSSL</a>.</li>
       </ol>
-      <p class="small">Only do this for the lab ports (9443&ndash;9476). Never bypass a certificate warning on a site you log in to.</p>
+      <p class="small">Only do this for the lab ports (9443&ndash;9486). Never bypass a certificate warning on a site you log in to.</p>
     </aside>
 
     <div class="envs">
@@ -152,9 +152,23 @@
           <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/traefik.md" target="_blank" rel="noopener">Recommendation</a>
         </div>
       </article>
-      <article class="env planned">
-        <div class="env-head"><h3>Caddy</h3><span class="verdict part">Planned</span></div>
-        <p class="env-meta"><code>tls { curves }</code> on Go's crypto/tls. Caddy 2.11 accepts only <code>x25519mlkem768</code> as a post-quantum group, so Profiles A and B are possible, C and D are not yet.</p>
+      <article class="env live">
+        <div class="env-head">
+          <h3>Caddy</h3>
+          <span class="verdict yes">Live</span>
+        </div>
+        <p class="env-meta">Caddy 2.11 &middot; Go 1.27 crypto/tls &middot; ports 9483&ndash;9486 &middot; the status page shows the negotiated group &middot; only <code>x25519mlkem768</code>: ML-KEM-1024 (C, D) is not possible, those ports run the closest config</p>
+        <ul class="env-profiles">
+          <li><a data-port="9483" data-path="/">Profile A <small>Compatible</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9484" data-path="/">Profile B <small>PQ for browsers</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9485" data-path="/">Profile C <small>Closest: ML-KEM-768</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9486" data-path="/">Profile D <small>ML-DSA, ML-KEM-768</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+        </ul>
+        <div class="env-actions">
+          <a class="compare-link" data-port="9483" data-path="/compare.shtml">Compare profiles</a>
+          <a class="btn" data-port="9483" data-path="/config.shtml?profile=b">Configuration</a>
+          <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/caddy.md" target="_blank" rel="noopener">Recommendation</a>
+        </div>
       </article>
     </div>
 
@@ -180,7 +194,7 @@
         <pre class="cmd" id="cmd-openssl">echo | openssl s_client -connect <span class="host">post-quantum-crypto.hacking-lab.com</span>:9454 \
   -CAfile pqc-lab-ca-p384.crt \
   -groups X25519MLKEM768 -brief</pre>
-        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Ports 944x are Apache, 945x NGINX, 946x HAProxy, 947x Traefik. Try <code>-groups X25519</code>
+        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Ports 944x are Apache, 945x NGINX, 946x HAProxy, 947x Traefik, 948x Caddy. Try <code>-groups X25519</code>
           against port 9454 to see a classical client rejected, or <code>-groups MLKEM1024</code> on port 9456
           with <code>pqc-lab-ca-bundle.crt</code>.</p>
       </section>

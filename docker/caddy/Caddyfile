@@ -1,0 +1,95 @@
+# PQC lab: the four profiles from recommendations/caddy.md, one port each.
+# Caddy uses Go's crypto/tls. Lines marked "NOT POSSIBLE" say where Caddy cannot follow a profile;
+# the site then runs the closest configuration Caddy allows.
+# Certificates come from the lab PKI mounted at /pki (created by the "pki" service).
+#
+# NOT POSSIBLE in any profile (Caddy 2.11 / Go 1.27):
+#   - ML-KEM-1024 key exchange: "curves" accepts x25519mlkem768 as its only post-quantum group
+#     (no secp384r1mlkem1024, no mlkem1024), although Go itself supports both.
+#   - TLS 1.3 cipher suites: Go does not allow choosing them ("ciphers" only applies to TLS 1.2).
+#   - Signature algorithms: Go picks them by certificate type, there is no setting.
+#   - Disabling session tickets in the Caddyfile: only the JSON config has
+#     "session_tickets": {"disabled": true}. The lab entrypoint adds it to the adapted config.
+{
+	admin off
+	# Lab PKI certificates instead of ACME
+	auto_https off
+}
+
+# Lab status, configuration and compare pages (Caddy templates show the negotiated group)
+(lab-pages) {
+	root * /srv/pqc
+	# Same URLs as the other labs (the shared scripts link to *.shtml)
+	rewrite /config.shtml /config.html
+	rewrite /compare.shtml /compare.html
+	templates
+	file_server
+	header {
+		Cache-Control "no-store"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+}
+
+# ---------------------------------------------------------------------------
+# Profile A - Compatible (public websites)                         port 9483
+# ---------------------------------------------------------------------------
+# NOT POSSIBLE: secp384r1mlkem1024 (CNSA hybrid). Clients offering only that group fail.
+https://:9483 {
+	tls /pki/server-p384.crt /pki/server-p384.key {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp384r1 secp256r1
+	}
+	# Second certificate for clients without ECDSA; Caddy picks the one the client can verify
+	tls /pki/server-rsa3072.crt /pki/server-rsa3072.key
+	vars profile A
+	vars profile_name "Compatible (public websites)"
+	import lab-pages
+}
+
+# ---------------------------------------------------------------------------
+# Profile B - Post-quantum for browsers (public websites)          port 9484
+# ---------------------------------------------------------------------------
+# NOT POSSIBLE: secp384r1mlkem1024 next to x25519mlkem768, and restricting signatures to SHA-384.
+https://:9484 {
+	tls /pki/server-p384.crt /pki/server-p384.key {
+		protocols tls1.3
+		curves x25519mlkem768
+	}
+	tls /pki/server-rsa3072.crt /pki/server-rsa3072.key
+	vars profile B
+	vars profile_name "Post-quantum for browsers (public websites)"
+	import lab-pages
+}
+
+# ---------------------------------------------------------------------------
+# Profile C - Strict CNSA transitional (hybrid)                    port 9485
+# ---------------------------------------------------------------------------
+# NOT POSSIBLE: ML-KEM-1024 only (secp384r1mlkem1024, mlkem1024) and AES-256 only.
+# Closest Caddy can do: hybrid ML-KEM-768 only with the P-384 certificate. Unlike the other
+# labs, browsers CAN connect here.
+https://:9485 {
+	tls /pki/server-p384.crt /pki/server-p384.key {
+		protocols tls1.3
+		curves x25519mlkem768
+	}
+	vars profile C
+	vars profile_name "Strict CNSA transitional (closest Caddy can do: ML-KEM-768)"
+	import lab-pages
+}
+
+# ---------------------------------------------------------------------------
+# Profile D - CNSA 2.0 target (ML-DSA, hybrid ML-KEM-768)          port 9486
+# ---------------------------------------------------------------------------
+# NOT POSSIBLE: pure mlkem1024 key exchange. Post-quantum authentication works: ML-DSA-87.
+# Go reads ML-DSA keys only in seed-only form: the lab entrypoint converts the key.
+# ML-DSA only: next to a P-384 certificate, Caddy serves ECDSA to every client that accepts it.
+https://:9486 {
+	tls /pki/server-mldsa87.crt /run/pqc/server-mldsa87.key {
+		protocols tls1.3
+		curves x25519mlkem768
+	}
+	vars profile D
+	vars profile_name "CNSA 2.0 target (ML-DSA certificate, closest Caddy can do: ML-KEM-768)"
+	import lab-pages
+}

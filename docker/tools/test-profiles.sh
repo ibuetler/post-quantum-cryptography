@@ -11,7 +11,7 @@
 set -u
 
 CAFILE=${CAFILE:-/pki/ca-bundle.crt}
-PRODUCTS=${PRODUCTS:-"apache:apache:9443 nginx:nginx:9453 haproxy:haproxy:9463 traefik:traefik:9473:traefik-d"}
+PRODUCTS=${PRODUCTS:-"apache:apache:9443 nginx:nginx:9453 haproxy:haproxy:9463 traefik:traefik:9473:traefik-d caddy:caddy:9483"}
 
 # Signature algorithms Chrome offers, in Chrome's order
 BROWSER_SIGALGS=ecdsa_secp256r1_sha256:rsa_pss_rsae_sha256:rsa_pkcs1_sha256:ecdsa_secp384r1_sha384:rsa_pss_rsae_sha384:rsa_pkcs1_sha384:rsa_pss_rsae_sha512:rsa_pkcs1_sha512
@@ -73,7 +73,15 @@ matrix() {
     a_rsa=X25519MLKEM768; a_rsa_sig=rsa_pss_rsae_sha256; a_rsa_label="RSA-only client gets the RSA-3072 certificate"
     b_rsa=X25519MLKEM768; b_rsa_sig=rsa_pss_rsae_sha384; b_rsa_label="RSA-PSS SHA-384 client gets the RSA-3072 cert"
     c_pure=MLKEM1024; c_pure_sig=ecdsa_secp384r1_sha384; c_pure_label="MLKEM1024 client accepted"
-    if [ "$name" = "haproxy" ] || [ "$name" = "traefik" ]; then
+    # Caddy (Go crypto/tls) accepts x25519mlkem768 as its only post-quantum group: no ML-KEM-1024
+    # anywhere (C and D run the closest config), and signature algorithms cannot be restricted.
+    cnsa=SecP384r1MLKEM1024; cnsa_label="CNSA hybrid client gets SecP384r1MLKEM1024"
+    b_rsa256=REJECT; b_rsa256_sig=""; b_rsa256_label="RSA-PSS SHA-256-only client rejected"
+    if [ "$name" = "caddy" ]; then
+        cnsa=REJECT; cnsa_label="CNSA hybrid-only client rejected (not in Caddy)"
+        b_rsa256=X25519MLKEM768; b_rsa256_sig=rsa_pss_rsae_sha256; b_rsa256_label="RSA-PSS SHA-256 accepted (sigalgs not settable)"
+    fi
+    if [ "$name" = "haproxy" ] || [ "$name" = "traefik" ] || [ "$name" = "caddy" ]; then
         a_browser_sig=ecdsa_secp384r1_sha384; a_browser_label="browser signature list gets ECDSA P-384/SHA-384"
         d_fallback=REJECT; d_fallback_sig=""; d_fallback_label="ECDSA-only client rejected (no fallback)"
     fi
@@ -88,7 +96,7 @@ matrix() {
     echo "Profile A - compatible (port $A)"
     expect "browser-like client gets hybrid X25519MLKEM768"   "$A" X25519MLKEM768     "" -groups X25519MLKEM768:X25519
     expect "default client gets hybrid X25519MLKEM768"        "$A" X25519MLKEM768     ""
-    expect "CNSA hybrid client gets SecP384r1MLKEM1024"       "$A" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
+    expect "$cnsa_label"                                      "$A" "$cnsa"            "" -groups SecP384r1MLKEM1024
     expect "classical TLS 1.3 client falls back to X25519"    "$A" X25519             "" -groups X25519
     expect "$a_browser_label"                                 "$A" X25519MLKEM768     "$a_browser_sig" -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
     expect "$a_rsa_label"                                     "$A" "$a_rsa"           "$a_rsa_sig" -sigalgs rsa_pss_rsae_sha256
@@ -100,19 +108,26 @@ matrix() {
     echo "Profile B - post-quantum for browsers (port $B)"
     expect "browser-like client gets hybrid X25519MLKEM768"   "$B" X25519MLKEM768     "" -groups X25519MLKEM768:X25519
     expect "default client gets hybrid X25519MLKEM768"        "$B" X25519MLKEM768     ""
-    expect "CNSA hybrid client gets SecP384r1MLKEM1024"       "$B" SecP384r1MLKEM1024 "" -groups SecP384r1MLKEM1024
+    expect "$cnsa_label"                                      "$B" "$cnsa"            "" -groups SecP384r1MLKEM1024
     expect "classical X25519 client rejected"                 "$B" REJECT             "" -groups X25519
     expect "classical P-256/P-384 client rejected"            "$B" REJECT             "" -groups secp256r1:secp384r1
     expect "browser signature list gets ECDSA P-384/SHA-384"  "$B" X25519MLKEM768     ecdsa_secp384r1_sha384 -groups X25519MLKEM768:X25519 -sigalgs "$BROWSER_SIGALGS"
     expect "$b_rsa_label"                                     "$B" "$b_rsa"           "$b_rsa_sig" -sigalgs rsa_pss_rsae_sha384
-    expect "RSA-PSS SHA-256-only client rejected"             "$B" REJECT             "" -sigalgs rsa_pss_rsae_sha256
+    expect "$b_rsa256_label"                                  "$B" "$b_rsa256"        "$b_rsa256_sig" -sigalgs rsa_pss_rsae_sha256
     expect "TLS 1.2 client rejected"                          "$B" REJECT             "" -tls1_2
     echo
 
     echo "Profile C - strict hybrid (port $C)"
-    expect "SecP384r1MLKEM1024 client accepted"               "$C" SecP384r1MLKEM1024 ecdsa_secp384r1_sha384 -groups SecP384r1MLKEM1024
-    expect "$c_pure_label"                                    "$C" "$c_pure"          "$c_pure_sig" -groups MLKEM1024
-    expect "browser-like client (X25519MLKEM768) rejected"    "$C" REJECT             "" -groups X25519MLKEM768:X25519
+    if [ "$name" = "caddy" ]; then
+        echo "  (not possible in Caddy: runs the closest config, hybrid ML-KEM-768 only)"
+        expect "SecP384r1MLKEM1024 client rejected (not in Caddy)" "$C" REJECT        "" -groups SecP384r1MLKEM1024
+        expect "MLKEM1024 client rejected (not in Caddy)"     "$C" REJECT             "" -groups MLKEM1024
+        expect "browser-like client accepted (ML-KEM-768)"    "$C" X25519MLKEM768     ecdsa_secp384r1_sha384 -groups X25519MLKEM768:X25519
+    else
+        expect "SecP384r1MLKEM1024 client accepted"           "$C" SecP384r1MLKEM1024 ecdsa_secp384r1_sha384 -groups SecP384r1MLKEM1024
+        expect "$c_pure_label"                                "$C" "$c_pure"          "$c_pure_sig" -groups MLKEM1024
+        expect "browser-like client (X25519MLKEM768) rejected" "$C" REJECT            "" -groups X25519MLKEM768:X25519
+    fi
     expect "classical P-384 client rejected"                  "$C" REJECT             "" -groups secp384r1
     expect "TLS 1.2 client rejected"                          "$C" REJECT             "" -tls1_2
     echo
@@ -130,21 +145,30 @@ matrix() {
         expect "$d_fallback_label"                            "$D" "$d_fallback"      "$d_fallback_sig" -groups SecP384r1MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
         expect "pure MLKEM1024 client rejected (not in Go)"   "$D" REJECT             "" -groups MLKEM1024
         expect "browser-like client (X25519MLKEM768) rejected" "$D" REJECT            "" -groups X25519MLKEM768:X25519
+    elif [ "$name" = "caddy" ]; then
+        echo "  (ML-KEM-1024 not possible in Caddy: ML-DSA certificate with hybrid ML-KEM-768)"
+        expect "X25519MLKEM768 + ML-DSA-87 certificate"       "$D" X25519MLKEM768     mldsa87 -groups X25519MLKEM768
+        expect "$d_fallback_label"                            "$D" "$d_fallback"      "$d_fallback_sig" -groups X25519MLKEM768 -sigalgs ecdsa_secp384r1_sha384
+        expect "MLKEM1024 client rejected (not in Caddy)"     "$D" REJECT             "" -groups MLKEM1024
+        expect "classical X25519 client rejected"             "$D" REJECT             "" -groups X25519
+        expect "default client gets ML-DSA-87"                "$D" X25519MLKEM768     mldsa87
     else
         expect "MLKEM1024 + ML-DSA-87 certificate"            "$D" MLKEM1024          mldsa87 -groups MLKEM1024
         expect "$d_fallback_label"                            "$D" "$d_fallback"      "$d_fallback_sig" -groups MLKEM1024 -sigalgs ecdsa_secp384r1_sha384
         expect "hybrid SecP384r1MLKEM1024 rejected"           "$D" REJECT             "" -groups SecP384r1MLKEM1024
     fi
-    expect "default client rejected"                          "$D" REJECT             ""
+    [ "$name" = "caddy" ] || expect "default client rejected" "$D" REJECT             ""
     HOST=$HOST_ABC
     echo
 
-    # NGINX ($ssl_curve) and HAProxy (ssl_fc_curve) report the negotiated group: the status page must show it.
-    if [ "$name" = "nginx" ] || [ "$name" = "haproxy" ]; then
+    # NGINX ($ssl_curve), HAProxy (ssl_fc_curve) and Caddy (.Req.TLS.CurveID in a template) report the
+    # negotiated group: the status page must show it.
+    if [ "$name" = "nginx" ] || [ "$name" = "haproxy" ] || [ "$name" = "caddy" ]; then
         echo "Status page reports the negotiated group"
         page_shows "Profile A page shows X25519 for a classical client"   "$A" "negotiated <code>X25519</code>" -groups X25519
         page_shows "Profile B page shows X25519MLKEM768"                  "$B" "negotiated <code>X25519MLKEM768</code>" -groups X25519MLKEM768
-        HOST=$HOST_D; page_shows "Profile D page shows MLKEM1024"         "$D" "negotiated <code>MLKEM1024</code>" -groups MLKEM1024; HOST=$HOST_ABC
+        d_group=MLKEM1024; [ "$name" = "caddy" ] && d_group=X25519MLKEM768
+        HOST=$HOST_D; page_shows "Profile D page shows $d_group"          "$D" "negotiated <code>$d_group</code>" -groups $d_group; HOST=$HOST_ABC
         echo
     fi
 

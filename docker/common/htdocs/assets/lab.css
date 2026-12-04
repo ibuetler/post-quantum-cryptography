@@ -114,7 +114,7 @@
   .copy { font: 600 12px/1 inherit; font-family: inherit; padding: 7px 12px; border-radius: 8px; cursor: pointer;
     border: 1px solid var(--line); background: var(--soft); color: var(--text); }
   .copy:hover { border-color: var(--accent); color: var(--accent); }
-  pre.config { margin: 0; max-height: none; border: 0; border-radius: 0; background: transparent; padding: 18px 0; font-size: 13px; line-height: 1.75; overflow-x: auto; }
+  pre.config { tab-size: 4; margin: 0; max-height: none; border: 0; border-radius: 0; background: transparent; padding: 18px 0; font-size: 13px; line-height: 1.75; overflow-x: auto; }
   pre.config .ln { display: block; padding: 0 18px; width: max-content; min-width: 100%; }
   pre.config .ln.pqc { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
   /* HAProxy: one long bind line, wrapped with a hanging indent (copying still gives one line) */

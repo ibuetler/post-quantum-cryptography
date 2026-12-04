@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; Compare Caddy profiles</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+{{include "/partials/header.html"}}
+
+  <main>
+    <p class="eyebrow">Caddy &middot; compare</p>
+    <h1>Compare <span>profiles</span></h1>
+    <p class="intro">The four profiles side by side. Values shared by every profile stay neutral;
+      values that differ are highlighted, so the trade-offs stand out.</p>
+
+    <div class="compare-toolbar">
+      <div class="legend-row">
+        <span class="tok">same in all</span>
+        <span class="tok diff">differs</span>
+        <span class="tok pq diff"><b>PQ</b>post-quantum</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="only-diff"> Only differences</label>
+    </div>
+
+    <div class="compare-wrap">
+      <table class="compare" id="compare">
+        <thead>
+          <tr>
+            <th class="corner">Setting</th>
+            <th><a data-cfg="a">Profile A</a><small>Compatible &middot; port 9483</small></th>
+            <th><a data-cfg="b">Profile B</a><small>PQ for browsers &middot; port 9484</small></th>
+            <th><a data-cfg="c">Profile C</a><small>Strict hybrid &middot; port 9485</small></th>
+            <th><a data-cfg="d">Profile D</a><small>CNSA 2.0 target &middot; port 9486</small></th>
+          </tr>
+        </thead>
+        <tbody id="assessment">
+          <tr class="section"><th colspan="5">Outcome <small>tested with the lab's handshake matrix</small></th></tr>
+          <tr class="differs">
+            <th>Browsers connect</th>
+            <td><span class="verdict yes">Yes</span> <span class="hint">also older clients without ML-KEM</span></td>
+            <td><span class="verdict yes">Yes</span> <span class="hint">current Chrome, Edge, Firefox, Safari</span></td>
+            <td><span class="verdict yes">Yes</span> <span class="hint">ML-KEM-1024 not possible in Caddy, runs ML-KEM-768</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">browsers cannot verify ML-DSA</span></td>
+          </tr>
+          <tr class="differs">
+            <th>Post-quantum key exchange</th>
+            <td><span class="verdict part">Preferred</span> <span class="hint">hybrid ML-KEM, classical fallback</span></td>
+            <td><span class="verdict yes">Required</span> <span class="hint">hybrid ML-KEM-768 only (no ML-KEM-1024 in Caddy)</span></td>
+            <td><span class="verdict yes">Required</span> <span class="hint">hybrid ML-KEM-768, ML-KEM-1024 not possible</span></td>
+            <td><span class="verdict yes">Required</span> <span class="hint">hybrid ML-KEM-768, ML-KEM-1024 not possible</span></td>
+          </tr>
+          <tr class="differs">
+            <th>Post-quantum authentication</th>
+            <td><span class="verdict no">No</span> <span class="hint">P-384 / RSA-3072 certificates</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">P-384 / RSA-3072 certificates</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">P-384 certificate</span></td>
+            <td><span class="verdict yes">Yes</span> <span class="hint">ML-DSA-87 only, no fallback</span></td>
+          </tr>
+          <tr class="differs">
+            <th>CNSA 2.0 key establishment</th>
+            <td><span class="verdict no">No</span> <span class="hint">accepts ML-KEM-768 and classical</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">accepts ML-KEM-768 (hybrid)</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">not possible: no ML-KEM-1024 in Caddy</span></td>
+            <td><span class="verdict no">No</span> <span class="hint">not possible: no ML-KEM-1024 in Caddy</span></td>
+          </tr>
+          <tr class="differs">
+            <th>Use for</th>
+            <td>Public websites, all clients</td>
+            <td>Public websites, modern clients</td>
+            <td>Internal services, APIs</td>
+            <td>Internal, full PQC</td>
+          </tr>
+        </tbody>
+        <tbody id="config-rows">
+          <tr class="section"><th colspan="5">Configuration <small>from the running Caddyfile</small></th></tr>
+          <tr><td colspan="5" class="loading">Loading configuration&hellip;</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="note">
+      <strong>Where the data comes from</strong>
+      The configuration rows are extracted from <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/caddy/Caddyfile" target="_blank" rel="noopener"><code>docker/caddy/Caddyfile</code></a> when the image is built, the same source as the per-profile
+      configuration pages. Go's <code>crypto/tls</code> has no setting for TLS&nbsp;1.3 cipher suites or signature algorithms, so those rows show Go's behaviour;
+      session tickets are off through Caddy's JSON config, which the Caddyfile cannot express.
+      The outcome rows summarise the lab's handshake test <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/tools/test-profiles.sh" target="_blank" rel="noopener"><code>docker/tools/test-profiles.sh</code></a>
+      (<code>docker compose run --rm test</code>) and <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/caddy.md" target="_blank" rel="noopener"><code>recommendations/caddy.md</code></a>.
+    </aside>
+  </main>
+
+{{include "/partials/footer.html"}}
+</div>
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+<script src="/assets/compare.js"></script>
+</body>
+</html>

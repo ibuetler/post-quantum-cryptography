@@ -13,17 +13,19 @@ concrete, tested settings that an operator can apply and verify.
 internet. The landing page explains the background and links to every test environment;
 each environment runs the same four hardening profiles:
 
-| Profile | Apache httpd | NGINX | HAProxy | Traefik | Browsers |
-|---------|--------------|-------|---------|---------|----------|
-| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://post-quantum-crypto.hacking-lab.com:9443/) | [:9453](https://post-quantum-crypto.hacking-lab.com:9453/) | [:9463](https://post-quantum-crypto.hacking-lab.com:9463/) | [:9473](https://post-quantum-crypto.hacking-lab.com:9473/) | yes |
-| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://post-quantum-crypto.hacking-lab.com:9444/) | [:9454](https://post-quantum-crypto.hacking-lab.com:9454/) | [:9464](https://post-quantum-crypto.hacking-lab.com:9464/) | [:9474](https://post-quantum-crypto.hacking-lab.com:9474/) | yes |
-| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://post-quantum-crypto.hacking-lab.com:9445/) | [:9455](https://post-quantum-crypto.hacking-lab.com:9455/) | [:9465](https://post-quantum-crypto.hacking-lab.com:9465/) | [:9475](https://post-quantum-crypto.hacking-lab.com:9475/) | no, needs OpenSSL ≥ 3.5 |
-| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://post-quantum-crypto.hacking-lab.com:9446/) | [:9456](https://post-quantum-crypto.hacking-lab.com:9456/) | [:9466](https://post-quantum-crypto.hacking-lab.com:9466/) | [:9476](https://post-quantum-crypto.hacking-lab.com:9476/) | no, needs OpenSSL ≥ 3.5 |
+| Profile | Apache httpd | NGINX | HAProxy | Traefik | Caddy | Browsers |
+|---------|--------------|-------|---------|---------|-------|----------|
+| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://post-quantum-crypto.hacking-lab.com:9443/) | [:9453](https://post-quantum-crypto.hacking-lab.com:9453/) | [:9463](https://post-quantum-crypto.hacking-lab.com:9463/) | [:9473](https://post-quantum-crypto.hacking-lab.com:9473/) | [:9483](https://post-quantum-crypto.hacking-lab.com:9483/) | yes |
+| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://post-quantum-crypto.hacking-lab.com:9444/) | [:9454](https://post-quantum-crypto.hacking-lab.com:9454/) | [:9464](https://post-quantum-crypto.hacking-lab.com:9464/) | [:9474](https://post-quantum-crypto.hacking-lab.com:9474/) | [:9484](https://post-quantum-crypto.hacking-lab.com:9484/) | yes |
+| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://post-quantum-crypto.hacking-lab.com:9445/) | [:9455](https://post-quantum-crypto.hacking-lab.com:9455/) | [:9465](https://post-quantum-crypto.hacking-lab.com:9465/) | [:9475](https://post-quantum-crypto.hacking-lab.com:9475/) | [:9485](https://post-quantum-crypto.hacking-lab.com:9485/) | no, needs OpenSSL ≥ 3.5 |
+| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://post-quantum-crypto.hacking-lab.com:9446/) | [:9456](https://post-quantum-crypto.hacking-lab.com:9456/) | [:9466](https://post-quantum-crypto.hacking-lab.com:9466/) | [:9476](https://post-quantum-crypto.hacking-lab.com:9476/) | [:9486](https://post-quantum-crypto.hacking-lab.com:9486/) | no, needs OpenSSL ≥ 3.5 |
 
-Compare profiles: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/compare.shtml) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/compare.shtml) · [HAProxy](https://post-quantum-crypto.hacking-lab.com:9463/compare.shtml) · [Traefik](https://post-quantum-crypto.hacking-lab.com:9473/compare.shtml)  
-Configuration: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/config.shtml?profile=b) · [HAProxy](https://post-quantum-crypto.hacking-lab.com:9463/config.shtml?profile=b) · [Traefik](https://post-quantum-crypto.hacking-lab.com:9473/config.shtml?profile=b)  
-Caddy follows. Traefik (Go crypto/tls) has no pure ML-KEM-1024, so its Profiles C and D use the hybrid
-`SecP384r1MLKEM1024`, see [traefik.md](recommendations/traefik.md).
+Compare profiles: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/compare.shtml) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/compare.shtml) · [HAProxy](https://post-quantum-crypto.hacking-lab.com:9463/compare.shtml) · [Traefik](https://post-quantum-crypto.hacking-lab.com:9473/compare.shtml) · [Caddy](https://post-quantum-crypto.hacking-lab.com:9483/compare.shtml)  
+Configuration: [Apache](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) · [NGINX](https://post-quantum-crypto.hacking-lab.com:9453/config.shtml?profile=b) · [HAProxy](https://post-quantum-crypto.hacking-lab.com:9463/config.shtml?profile=b) · [Traefik](https://post-quantum-crypto.hacking-lab.com:9473/config.shtml?profile=b) · [Caddy](https://post-quantum-crypto.hacking-lab.com:9483/config.shtml?profile=b)  
+Traefik and Caddy use Go's crypto/tls. Traefik has no pure ML-KEM-1024, so its Profiles C and D use the
+hybrid `SecP384r1MLKEM1024` ([traefik.md](recommendations/traefik.md)). Caddy accepts only `x25519mlkem768`, so
+ML-KEM-1024 is not possible at all: its ports 9485 and 9486 run the closest configuration, and C
+accepts browsers ([caddy.md](recommendations/caddy.md)).
 
 The test servers use the self-signed lab CA, so browsers show *"Your connection is not private"*.
 Because `hacking-lab.com` sends HSTS (`includeSubDomains; preload`), which covers every port of the
@@ -61,7 +63,8 @@ Look for `Negotiated TLS1.3 group: X25519MLKEM768`; with `-groups X25519` the sa
 │   ├── apache/          # Apache httpd, profiles A–D on 9443–9446 + status/config/compare pages
 │   ├── nginx/           # NGINX, profiles A–D on 9453–9456 + status/config/compare pages
 │   ├── haproxy/         # HAProxy, profiles A–D on 9463–9466 + status/config/compare pages
-│   └── traefik/         # Traefik, profiles A–D on 9473–9476 (two instances) + pages backend
+│   ├── traefik/         # Traefik, profiles A–D on 9473–9476 (two instances) + pages backend
+│   └── caddy/           # Caddy, profiles A–D on 9483–9486 (as far as possible) + status/config/compare pages
 ├── YYYY-MM-DD/          # source documents, filed by the date they were collected
 │   └── <document>.pdf
 └── recommendations/     # one file per product
@@ -94,21 +97,22 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 | https://localhost:9453 … 9456 | NGINX | the same profiles A – D |
 | https://localhost:9463 … 9466 | HAProxy | the same profiles A – D (D without P-384 fallback, see [haproxy.md](recommendations/haproxy.md)) |
 | https://localhost:9473 … 9476 | Traefik | the same profiles A – D, C and D with hybrid ML-KEM-1024 only (see [traefik.md](recommendations/traefik.md)) |
+| https://localhost:9483 … 9486 | Caddy | profiles A – D as far as Caddy allows: no ML-KEM-1024, C and D use ML-KEM-768 (see [caddy.md](recommendations/caddy.md)) |
 
 Each page shows the TLS details of your own connection (protocol, cipher suite, OpenSSL version).
 Apache's `mod_ssl` cannot report the key exchange group, so the Apache page derives it from the
-profile; NGINX reports it in `$ssl_curve` and HAProxy in `ssl_fc_curve`, so their pages show the group that was actually
-negotiated. The HAProxy page also shows the certificate it served. Traefik passes no TLS details to the
+profile; NGINX reports it in `$ssl_curve`, HAProxy in `ssl_fc_curve` and Caddy in its templates (`.Req.TLS.CurveID`),
+so their pages show the group that was actually negotiated. The HAProxy page also shows the certificate it served. Traefik passes no TLS details to the
 backend that serves its pages, so the Traefik page, like Apache's, derives the key exchange from the profile.
 Each profile's menu also links to its **configuration** page
-(https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`; NGINX on 9453, HAProxy on 9463, Traefik on 9473), which shows the running
-`<VirtualHost>`, `server {}` or `frontend` block or Traefik dynamic configuration with the PQC directives highlighted and explained. It is extracted from the config at image build.
-**Compare profiles** (https://localhost:9443/compare.shtml, NGINX: :9453, HAProxy: :9463, Traefik: :9473) puts A, B, C and D side by side and
+(https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`; NGINX on 9453, HAProxy on 9463, Traefik on 9473, Caddy on 9483), which shows the running
+`<VirtualHost>`, `server {}`, `frontend` or Caddyfile site block or Traefik dynamic configuration with the PQC directives highlighted and explained. It is extracted from the config at image build.
+**Compare profiles** (https://localhost:9443/compare.shtml, NGINX: :9453, HAProxy: :9463, Traefik: :9473, Caddy: :9483) puts A, B, C and D side by side and
 highlights every setting that differs. File names on these pages link to the files in this repository,
 and the PQC Lab logo leads back to the landing page.
 
 Run the handshake test matrix (26–32 cases per product: expected groups and signature algorithms where a
-profile should connect, rejections where it shouldn't; for NGINX and HAProxy also that the status page
+profile should connect, rejections where it shouldn't; for NGINX, HAProxy and Caddy also that the status page
 shows the negotiated group; exit code = number of failures):
 
 ```bash
@@ -116,7 +120,7 @@ docker compose run --rm test
 ```
 
 ```bash
-docker compose run --rm test nginx      # or: apache, haproxy, traefik
+docker compose run --rm test nginx      # or: apache, haproxy, traefik, caddy
 ```
 
 Try it yourself with the bundled OpenSSL 3.5 client:
@@ -157,8 +161,8 @@ Then recreate the PKI so the certificate carries the hostname, and start:
 docker compose run --rm pki --force && docker compose up -d --build
 ```
 
-Open ports 9443–9446/tcp (Apache), 9453–9456/tcp (NGINX), 9463–9466/tcp (HAProxy) and 9473–9476/tcp (Traefik) in the host
-firewall. The test servers still use the self-signed lab CA,
+Open ports 9443–9446/tcp (Apache), 9453–9456/tcp (NGINX), 9463–9466/tcp (HAProxy), 9473–9476/tcp (Traefik) and
+9483–9486/tcp (Caddy) in the host firewall. The test servers still use the self-signed lab CA,
 so clients need `ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
 distribute the CA key, and never use the lab PKI for anything but testing.
 
@@ -185,7 +189,7 @@ Other commands:
 
 ```bash
 docker compose run --rm pki --force && docker compose restart   # new PKI
-docker compose logs -f apache nginx haproxy traefik traefik-d    # server logs
+docker compose logs -f apache nginx haproxy traefik caddy        # server logs
 docker compose down                                              # stop
 ```
 
@@ -276,7 +280,7 @@ Every recommendation should cite its source and say which version it was tested 
 | NGINX | [recommendations/nginx.md](recommendations/nginx.md) | 1.31.10 / OpenSSL 3.5.9 | ports 9453–9456 · [live](https://post-quantum-crypto.hacking-lab.com:9453/) |
 | Traefik | [recommendations/traefik.md](recommendations/traefik.md) | 3.8.0 / Go 1.27.4 | ports 9473–9476 · [live](https://post-quantum-crypto.hacking-lab.com:9473/) |
 | HAProxy | [recommendations/haproxy.md](recommendations/haproxy.md) | 3.2.28 / OpenSSL 3.5.9 | ports 9463–9466 · [live](https://post-quantum-crypto.hacking-lab.com:9463/) |
-| Caddy | planned | – | – |
+| Caddy | [recommendations/caddy.md](recommendations/caddy.md) | 2.11.9 / Go 1.27.3 | ports 9483–9486 · [live](https://post-quantum-crypto.hacking-lab.com:9483/) · no ML-KEM-1024 |
 
 ## Disclaimer
 
