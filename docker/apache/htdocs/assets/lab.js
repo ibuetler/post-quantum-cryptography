@@ -8,6 +8,10 @@
   var onCompare = location.pathname.indexOf('/compare') === 0;
   var current = onConfig ? (params.get('profile') || 'a') : null;
 
+  // Landing page: behind the reverse proxy on the public host, http://localhost:8080 in a local lab.
+  var home = document.querySelector('[data-kind=home]');
+  if (home) home.href = (host === 'localhost' || host === '127.0.0.1') ? 'http://' + host + ':8080/' : 'https://' + host + '/';
+
   var compare = document.querySelector('[data-kind=compare]');
   if (compare) {
     compare.href = 'https://' + host + ':' + CONFIG_PORT + '/compare.shtml';

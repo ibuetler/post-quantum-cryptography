@@ -1,0 +1,33 @@
+# Optional override: publish the landing page through an existing Traefik (Docker provider).
+# Traefik terminates TLS (Let's Encrypt) and routes https://$PQC_HOSTNAME/ to the landing container.
+# The Apache test servers stay on their own ports (9443-9446) with the lab PKI: Traefik must not
+# terminate their TLS, or the post-quantum handshake would be with Traefik, not with Apache.
+#
+# .env on the server:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
+#   PQC_BIND=0.0.0.0
+#   PQC_HOSTNAME=post-quantum-crypto.hacking-lab.com
+#   PQC_TRAEFIK_NETWORK=transit           # external network Traefik is attached to (default: transit)
+#   PQC_TRAEFIK_CERTRESOLVER=letsencrypt  # Traefik certificate resolver (default: letsencrypt)
+#   PQC_TRAEFIK_ENTRYPOINT=websecure      # Traefik HTTPS entrypoint (default: websecure)
+
+services:
+  landing:
+    ports: !reset []          # reached through Traefik only
+    networks:
+      - default
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${PQC_TRAEFIK_NETWORK:-transit}"
+      - "traefik.http.routers.pqc-landing.rule=Host(`${PQC_HOSTNAME:?set PQC_HOSTNAME}`)"
+      - "traefik.http.routers.pqc-landing.entrypoints=${PQC_TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.pqc-landing.tls=true"
+      - "traefik.http.routers.pqc-landing.tls.certresolver=${PQC_TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.pqc-landing.service=pqc-landing"
+      - "traefik.http.services.pqc-landing.loadbalancer.server.port=80"
+
+networks:
+  traefik:
+    name: ${PQC_TRAEFIK_NETWORK:-transit}
+    external: true

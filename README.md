@@ -15,7 +15,8 @@ concrete, tested settings that an operator can apply and verify.
 ├── docker-compose.yml   # local PQC lab: all tested configs, one command
 ├── docker/
 │   ├── tools/           # lab PKI generator + handshake tests (OpenSSL 3.5)
-│   └── apache/          # Apache httpd with profiles A, B, C
+│   ├── landing/         # landing page (nginx, port 80) linking all test environments
+│   └── apache/          # Apache httpd with profiles A, B, C, D
 ├── YYYY-MM-DD/          # source documents, filed by the date they were collected
 │   └── <document>.pdf
 └── recommendations/     # one file per product
@@ -40,6 +41,7 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 
 | URL | Server | Profile |
 |-----|--------|---------|
+| http://localhost:8080 | Landing page | Context and links to every test environment |
 | https://localhost:9443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
 | https://localhost:9444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
 | https://localhost:9445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
@@ -98,7 +100,25 @@ Then recreate the PKI so the certificate carries the hostname, and start:
 docker compose run --rm pki --force && docker compose up -d --build
 ```
 
-Open ports 9443–9446/tcp in the host firewall. The certificate is still from the self-signed lab CA,
+Open ports 9443–9446/tcp in the host firewall. Put the landing page behind your TLS reverse proxy
+(for example Traefik) as the site's root: it listens on container port 80, published on
+`127.0.0.1:8080` (change with `PQC_LANDING_BIND` and `PQC_LANDING_PORT`). It also serves the lab's
+public CA certificates at `/ca/ca-p384.crt` and `/ca/ca-bundle.crt` (never the keys).
+
+With Traefik's Docker provider, `docker-compose.traefik.yml` adds the router labels and attaches the
+landing page to Traefik's network (the `8080` port is then not published). In `.env`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
+PQC_TRAEFIK_NETWORK=transit           # external network Traefik uses (default: transit)
+PQC_TRAEFIK_CERTRESOLVER=letsencrypt  # default: letsencrypt
+PQC_TRAEFIK_ENTRYPOINT=websecure      # default: websecure
+```
+
+Traefik serves `https://$PQC_HOSTNAME/` with its own certificate. The Apache ports stay direct:
+routing them through Traefik would make Traefik, not Apache, the TLS endpoint.
+
+The certificate is still from the self-signed lab CA,
 so clients need `.pki/ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
 distribute the CA key, and never use the lab PKI for anything but testing.
 

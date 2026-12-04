@@ -1,6 +1,7 @@
 # PQC lab: local test servers for the configurations in recommendations/.
 #
 #   docker compose up -d --build                 # create lab PKI (once) and start the servers
+#                                                # landing page: http://localhost:8080
 #   docker compose run --rm test                 # run the handshake test matrix
 #   docker compose run --rm pki --force          # recreate the lab PKI (then: docker compose restart)
 #   docker compose down                          # stop
@@ -13,6 +14,8 @@
 #   PQC_BIND=0.0.0.0
 #   PQC_HOSTNAME=pqc.example.com
 # then recreate the PKI and start: docker compose run --rm pki --force && docker compose up -d --build
+# The landing page (plain HTTP) is meant to sit behind a TLS reverse proxy such as Traefik; it is published
+# on 127.0.0.1:8080 by default (PQC_LANDING_BIND, PQC_LANDING_PORT).
 
 name: pqc-lab
 
@@ -28,6 +31,21 @@ services:
       SERVER_SAN: DNS:localhost,DNS:pqc.test,DNS:apache,IP:127.0.0.1${PQC_HOSTNAME:+,DNS:${PQC_HOSTNAME}}
     volumes:
       - ./.pki:/pki
+
+  # Landing page: context and links to the test environments. Plain HTTP on container port 80.
+  landing:
+    build:
+      context: ./docker
+      dockerfile: landing/Dockerfile
+    image: pqc-lab-landing
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+    ports:
+      - "${PQC_LANDING_BIND:-127.0.0.1}:${PQC_LANDING_PORT:-8080}:80"
+    volumes:
+      - ./.pki:/pki:ro          # only ca-p384.crt and ca-bundle.crt are served (/ca/...)
+    restart: unless-stopped
 
   # Apache httpd, recommendations/apache.md
   #   https://localhost:9443  Profile A - compatible (hybrid ML-KEM first, classical fallback; browsers work)

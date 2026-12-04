@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; Post-quantum TLS, tested</title>
+<meta name="description" content="Live test servers and copy/paste configurations for post-quantum TLS (ML-KEM, ML-DSA) on Apache, NGINX, Traefik, HAProxy and Caddy.">
+<link rel="stylesheet" href="/assets/lab.css">
+<link rel="stylesheet" href="/assets/landing.css">
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="wordmark"><span class="wordmark-mark">PQ</span> PQC Lab</div>
+      <a class="repo-link" href="https://github.com/ibuetler/post-quantum-cryptography" target="_blank" rel="noopener" title="Configurations, tests and sources on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+    </div>
+    <nav class="profiles" aria-label="Sections">
+      <a class="navlink" href="#environments">Test environments</a>
+      <a class="navlink" href="#profiles">Profiles</a>
+      <a class="navlink" href="#try">Test it yourself</a>
+    </nav>
+  </header>
+
+  <main>
+    <p class="eyebrow">hacking-lab.com &middot; research</p>
+    <h1>Post-quantum TLS, <span>tested</span></h1>
+    <p class="intro">Live web servers with post-quantum key exchange, one per product and hardening profile.
+      Connect with your browser or OpenSSL, see what was negotiated, and copy the exact configuration that runs here.</p>
+
+    <section class="why" aria-label="Why post-quantum TLS">
+      <article class="why-card">
+        <h2>Harvest now, decrypt later</h2>
+        <p>Traffic recorded today can be decrypted once a large quantum computer exists. The key exchange has to be
+          post-quantum now, even if certificates can follow later.</p>
+      </article>
+      <article class="why-card">
+        <h2>The standards are final</h2>
+        <p><b>ML-KEM</b> (FIPS&nbsp;203) for key exchange and <b>ML-DSA</b> (FIPS&nbsp;204) for signatures,
+          published by NIST in August 2024. Current browsers already send the hybrid <code>X25519MLKEM768</code>.</p>
+      </article>
+      <article class="why-card">
+        <h2>Deadlines are set</h2>
+        <p>NSA's CNSA&nbsp;2.0 wants web servers to support and prefer post-quantum algorithms now and to use them
+          exclusively by 2033. OpenSSL&nbsp;3.5 brings everything a web server needs.</p>
+      </article>
+    </section>
+
+    <h2 class="section-title" id="environments">Test environments</h2>
+    <p class="section-intro">Each environment runs the same four profiles with the product's own configuration
+      syntax. The configuration pages show the exact settings that are running.</p>
+
+    <div class="envs">
+      <article class="env live" data-ports="9443 9444 9445 9446">
+        <div class="env-head">
+          <h3>Apache httpd</h3>
+          <span class="verdict yes">Live</span>
+        </div>
+        <p class="env-meta">Apache 2.4 &middot; mod_ssl &middot; OpenSSL 3.5 &middot; ports 9443&ndash;9446</p>
+        <ul class="env-profiles">
+          <li><a data-port="9443" data-path="/">Profile A <small>Compatible</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9444" data-path="/">Profile B <small>PQ for browsers</small></a><span class="verdict yes">browsers</span></li>
+          <li><a data-port="9445" data-path="/">Profile C <small>Strict hybrid</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+          <li><a data-port="9446" data-path="/">Profile D <small>CNSA 2.0 target</small></a><span class="verdict client">OpenSSL 3.5</span></li>
+        </ul>
+        <div class="env-actions">
+          <a class="compare-link" data-port="9443" data-path="/compare.shtml">Compare profiles</a>
+          <a class="btn" data-port="9443" data-path="/config.shtml?profile=b">Configuration</a>
+          <a class="btn" href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/apache.md" target="_blank" rel="noopener">Recommendation</a>
+        </div>
+      </article>
+
+      <article class="env planned">
+        <div class="env-head"><h3>NGINX</h3><span class="verdict part">Planned</span></div>
+        <p class="env-meta">Same four profiles with <code>ssl_ecdh_curve</code> and <code>ssl_conf_command</code>.</p>
+      </article>
+      <article class="env planned">
+        <div class="env-head"><h3>Traefik</h3><span class="verdict part">Planned</span></div>
+        <p class="env-meta">TLS options with <code>curvePreferences</code>; Go's crypto/tls has <code>X25519MLKEM768</code> since Go&nbsp;1.24.</p>
+      </article>
+      <article class="env planned">
+        <div class="env-head"><h3>HAProxy</h3><span class="verdict part">Planned</span></div>
+        <p class="env-meta"><code>curves</code> and <code>sigalgs</code> on the bind line, linked against OpenSSL 3.5.</p>
+      </article>
+      <article class="env planned">
+        <div class="env-head"><h3>Caddy</h3><span class="verdict part">Planned</span></div>
+        <p class="env-meta"><code>tls { curves }</code> on Go's crypto/tls; hybrid <code>X25519MLKEM768</code> is on by default.</p>
+      </article>
+    </div>
+
+    <h2 class="section-title" id="profiles">Four hardening profiles</h2>
+    <p class="section-intro">From most compatible to strictest. Browsers reach A and B; C and D need a client that
+      offers ML-KEM-1024, for example OpenSSL&nbsp;3.5.</p>
+
+    <dl class="profile-list">
+      <div><dt>A &middot; Compatible</dt>
+        <dd>Hybrid ML-KEM preferred, classical fallback for old clients. TLS&nbsp;1.3 only. <span class="hint">Public websites, all clients.</span></dd></div>
+      <div><dt>B &middot; PQ for browsers</dt>
+        <dd>Hybrid ML-KEM only (<code>X25519MLKEM768</code>, <code>SecP384r1MLKEM1024</code>): every connection is post-quantum. <span class="hint">Public websites, modern clients.</span></dd></div>
+      <div><dt>C &middot; Strict hybrid</dt>
+        <dd>ML-KEM-1024 only, hybrid or pure, AES-256 and SHA-384. Meets CNSA&nbsp;2.0 key establishment. <span class="hint">Internal services, APIs.</span></dd></div>
+      <div><dt>D &middot; CNSA 2.0 target</dt>
+        <dd>Pure <code>MLKEM1024</code> and an ML-DSA-87 certificate: post-quantum key exchange and authentication. <span class="hint">Internal, full PQC.</span></dd></div>
+    </dl>
+
+    <h2 class="section-title" id="try">Test it yourself</h2>
+    <div class="groups">
+      <section class="group">
+        <h3>With OpenSSL 3.5</h3>
+        <pre class="cmd" id="cmd-openssl">echo | openssl s_client -connect <span class="host">post-quantum-crypto.hacking-lab.com</span>:9444 \
+  -CAfile pqc-lab-ca-p384.crt \
+  -groups X25519MLKEM768 -brief</pre>
+        <p class="small">Look for <code>Negotiated TLS1.3 group: X25519MLKEM768</code>. Try <code>-groups X25519</code>
+          against port 9444 to see a classical client rejected, or <code>-groups MLKEM1024</code> on port 9446
+          with <code>pqc-lab-ca-bundle.crt</code>.</p>
+      </section>
+      <section class="group">
+        <h3>Lab certificates</h3>
+        <dl>
+          <div><dt>Profiles A&ndash;C</dt><dd><a class="dl" href="/ca/ca-p384.crt" download>pqc-lab-ca-p384.crt</a> <span class="hint">ECDSA P-384 root</span></dd></div>
+          <div><dt>Profile D</dt><dd><a class="dl" href="/ca/ca-bundle.crt" download>pqc-lab-ca-bundle.crt</a> <span class="hint">P-384 and ML-DSA-87 roots</span></dd></div>
+        </dl>
+        <p class="small">The test servers use a self-signed lab CA, so browsers warn on first visit. Prefer
+          <code>-CAfile</code> over installing the CA; if you trust it in a browser, remove it again afterwards.</p>
+      </section>
+    </div>
+
+    <aside class="note">
+      <strong>Open source</strong>
+      Configurations, Docker lab, handshake test matrix and the sources behind the recommendations are on
+      <a href="https://github.com/ibuetler/post-quantum-cryptography" target="_blank" rel="noopener"><code>github.com/ibuetler/post-quantum-cryptography</code></a>.
+      Run the whole lab locally with <code>docker compose up -d --build</code>.
+    </aside>
+  </main>
+
+  <footer>
+    <span>PQC Lab &middot; <a href="https://github.com/ibuetler/post-quantum-cryptography" target="_blank" rel="noopener">github.com/ibuetler/post-quantum-cryptography</a></span>
+    <span>Self-signed lab PKI &middot; test servers, not for production</span>
+  </footer>
+</div>
+<script src="/assets/landing.js"></script>
+</body>
+</html>
