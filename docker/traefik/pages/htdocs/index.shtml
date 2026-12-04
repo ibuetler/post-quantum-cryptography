@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; Traefik profile <!--# echo var="pqc_profile" --></title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--# include virtual="/partials/header.html" -->
+
+  <main>
+    <p class="eyebrow">Traefik &middot; port <!--# echo var="pqc_port" --></p>
+    <h1>Profile <span><!--# echo var="pqc_profile" --></span></h1>
+    <p class="intro"><!--# echo var="pqc_profile_name" -->. This page shows what this Traefik port guarantees for your connection.</p>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="overview-heading">
+        <span class="dot state-ok" id="proto-dot"></span>
+        <h2 id="overview-title">Encrypted with <span id="proto">TLSv1.3</span></h2>
+      </div>
+      <p>This port accepts TLS&nbsp;1.3 only (<code>minVersion: VersionTLS13</code>), so your connection uses it.</p>
+      <div class="kx"><!--# include virtual="/config/kx-${pqc_profile}.html" --></div>
+      <div class="chips">
+        <span class="chip" title="Certificate"><!--# include virtual="/config/certs-${pqc_profile}.html" --></span>
+        <span class="chip" title="Traefik version">Traefik <!--# include virtual="/config/traefik-version.html" --></span>
+        <span class="chip" title="TLS library">Go crypto/tls <!--# include virtual="/config/go-version.html" --></span>
+      </div>
+    </section>
+
+    <div class="groups">
+      <section class="group">
+        <h3>TLS connection</h3>
+        <dl>
+          <div><dt>Protocol</dt><dd><code>TLSv1.3</code> <span class="hint">(the only version accepted)</span></dd></div>
+          <div><dt>Key exchange</dt><dd class="kx-cell"><!--# include virtual="/config/kx-${pqc_profile}.html" --></dd></div>
+          <div><dt>Allowed groups</dt><dd><!--# include virtual="/config/groups-${pqc_profile}.html" --></dd></div>
+          <div><dt>Cipher suite</dt><dd class="na-text">Chosen by Go (not configurable for TLS&nbsp;1.3) and not passed to the backend.</dd></div>
+        </dl>
+      </section>
+
+      <section class="group">
+        <h3>Server certificate</h3>
+        <dl>
+          <div><dt>Served</dt><dd><!--# include virtual="/config/certs-${pqc_profile}.html" --></dd></div>
+          <div><dt>Why only one</dt><dd class="na-text">Traefik keeps one certificate per host name, so every client gets this one.</dd></div>
+        </dl>
+      </section>
+
+      <section class="group wide">
+        <h3>Server &amp; client</h3>
+        <dl>
+          <div><dt>Traefik</dt><dd><code><!--# include virtual="/config/traefik-version.html" --></code></dd></div>
+          <div><dt>TLS library</dt><dd><code>Go crypto/tls <!--# include virtual="/config/go-version.html" --></code></dd></div>
+          <div><dt>Host</dt><dd><code><!--# echo var="http_x_forwarded_host" default="(none)" --></code></dd></div>
+          <div><dt>Client address</dt><dd><code><!--# echo var="http_x_real_ip" default="(none)" --></code></dd></div>
+          <div><dt>User agent</dt><dd><code><!--# echo var="http_user_agent" default="(none)" --></code></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <aside class="note">
+      <strong>How do we know the key exchange?</strong>
+      Traefik terminates TLS and passes no TLS details (group, cipher suite) to the backend that serves this page.
+      The answer above follows from the configuration: when a port allows only ML-KEM groups, a client without
+      ML-KEM cannot complete the handshake, so every page you see here was delivered over a post-quantum key exchange.
+      To see the exact group, use Chrome or Edge DevTools &rarr; <em>Privacy and security</em>, or
+      <code>openssl s_client -connect <span class="host">localhost</span>:<!--# echo var="pqc_port" --> -brief</code> with OpenSSL&nbsp;3.5+.
+    </aside>
+  </main>
+
+<!--# include virtual="/partials/footer.html" -->
+</div>
+
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

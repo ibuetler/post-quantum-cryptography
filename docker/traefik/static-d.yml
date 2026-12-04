@@ -1,0 +1,15 @@
+# PQC lab, Traefik instance 2: profile D (recommendations/traefik.md) with the ML-DSA-87 certificate.
+entryPoints:
+  profile-d:
+    address: ":9476"
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic-d
+
+log:
+  level: INFO
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false

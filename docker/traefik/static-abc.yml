@@ -1,0 +1,21 @@
+# PQC lab, Traefik instance 1: profiles A, B and C (recommendations/traefik.md), one port each.
+# Profile D runs in its own instance (static-d.yml): Traefik keeps one certificate per host name,
+# and D needs the ML-DSA certificate for the same name that A-C serve with ECDSA P-384.
+entryPoints:
+  profile-a:
+    address: ":9473"
+  profile-b:
+    address: ":9474"
+  profile-c:
+    address: ":9475"
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic-abc
+
+log:
+  level: INFO
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false

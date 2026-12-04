@@ -1,0 +1,23 @@
+# Lab settings for profile D: ML-DSA-87 certificate, the options for unknown names, the status page.
+tls:
+  certificates:
+    # Go only loads ML-DSA keys in "seed-only" form; the entrypoint converts the lab key to it.
+    - certFile: /pki/server-mldsa87.crt
+      keyFile: /run/pqc/server-mldsa87.key
+  options:
+    default:
+      minVersion: VersionTLS13
+      curvePreferences: [SecP384r1MLKEM1024]
+      sniStrict: true
+      disableSessionTickets: true
+
+http:
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: "http://traefik-pages:8080"
+  middlewares:
+    lab-profile-d:
+      headers:
+        customRequestHeaders: {X-PQC-Profile: "D"}

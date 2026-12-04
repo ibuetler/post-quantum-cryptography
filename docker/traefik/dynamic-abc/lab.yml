@@ -1,0 +1,31 @@
+# Lab settings shared by profiles A-C: certificate, the options for unknown names, the status page.
+tls:
+  certificates:
+    - certFile: /pki/server-p384.crt
+      keyFile: /pki/server-p384.key
+  options:
+    # Used for clients without SNI or with a name no router matches: reject them instead of
+    # falling back to Go's defaults.
+    default:
+      minVersion: VersionTLS13
+      curvePreferences: [X25519MLKEM768, SecP384r1MLKEM1024]
+      sniStrict: true
+      disableSessionTickets: true
+
+http:
+  services:
+    # The lab's "application": the status, configuration and compare pages
+    app:
+      loadBalancer:
+        servers:
+          - url: "http://traefik-pages:8080"
+  middlewares:
+    lab-profile-a:
+      headers:
+        customRequestHeaders: {X-PQC-Profile: "A"}
+    lab-profile-b:
+      headers:
+        customRequestHeaders: {X-PQC-Profile: "B"}
+    lab-profile-c:
+      headers:
+        customRequestHeaders: {X-PQC-Profile: "C"}

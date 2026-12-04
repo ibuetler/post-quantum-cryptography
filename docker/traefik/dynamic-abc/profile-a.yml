@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# Profile A - Compatible (public websites)                    port 9473
+# ---------------------------------------------------------------------------
+tls:
+  options:
+    profile-a:
+      minVersion: VersionTLS13
+      curvePreferences: [X25519MLKEM768, SecP384r1MLKEM1024, X25519, CurveP384, CurveP256]
+      disableSessionTickets: true
+
+http:
+  routers:
+    profile-a:
+      entryPoints: [profile-a]
+      rule: 'Host(`pqc.test`) || Host(`localhost`) || Host(`{{ env "PQC_HOSTNAME" | default "pqc.test" }}`)'
+      service: app
+      middlewares: [lab-profile-a]
+      tls:
+        options: profile-a

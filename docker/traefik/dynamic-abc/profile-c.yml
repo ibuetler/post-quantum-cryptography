@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# Profile C - Strict CNSA transitional (hybrid)               port 9475
+# ---------------------------------------------------------------------------
+tls:
+  options:
+    profile-c:
+      minVersion: VersionTLS13
+      curvePreferences: [SecP384r1MLKEM1024]
+      disableSessionTickets: true
+
+http:
+  routers:
+    profile-c:
+      entryPoints: [profile-c]
+      rule: 'Host(`pqc.test`) || Host(`localhost`) || Host(`{{ env "PQC_HOSTNAME" | default "pqc.test" }}`)'
+      service: app
+      middlewares: [lab-profile-c]
+      tls:
+        options: profile-c

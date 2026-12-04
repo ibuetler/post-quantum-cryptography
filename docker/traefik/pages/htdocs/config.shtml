@@ -1,0 +1,115 @@
+<!--# set var="p" value="a" -->
+<!--# if expr="$arg_profile = b" --><!--# set var="p" value="b" -->
+<!--# elif expr="$arg_profile = c" --><!--# set var="p" value="c" -->
+<!--# elif expr="$arg_profile = d" --><!--# set var="p" value="d" -->
+<!--# endif -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; Traefik configuration, profile <!--# echo var="p" --></title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--# include virtual="/partials/header.html" -->
+
+  <main>
+<!--# if expr="$p = a" -->
+    <p class="eyebrow">Traefik &middot; configuration &middot; port 9473</p>
+    <h1>Profile <span>A</span></h1>
+    <p class="intro">Compatible profile for public websites: hybrid ML-KEM key exchange for every client that supports it, classical fallback for TLS&nbsp;1.3 clients without ML-KEM. TLS&nbsp;1.3 only.</p>
+
+<!--# elif expr="$p = b" -->
+    <p class="eyebrow">Traefik &middot; configuration &middot; port 9474</p>
+    <h1>Profile <span>B</span></h1>
+    <p class="intro">Post-quantum profile for public websites: TLS&nbsp;1.3 with hybrid ML-KEM key exchange only. Current browsers connect; clients without ML-KEM are rejected.</p>
+
+<!--# elif expr="$p = c" -->
+    <p class="eyebrow">Traefik &middot; configuration &middot; port 9475</p>
+    <h1>Profile <span>C</span></h1>
+    <p class="intro">Strict CNSA transitional profile: TLS&nbsp;1.3 with the hybrid ML-KEM-1024 key exchange <code>SecP384r1MLKEM1024</code> only and a P-384 certificate. Browsers cannot connect.</p>
+
+<!--# else -->
+    <p class="eyebrow">Traefik &middot; configuration &middot; port 9476</p>
+    <h1>Profile <span>D</span></h1>
+    <p class="intro">CNSA 2.0 target, as far as Go allows: an ML-DSA-87 certificate and hybrid ML-KEM-1024 key exchange. Go has no pure <code>MLKEM1024</code>. Runs in a second Traefik instance. Browsers cannot connect.</p>
+<!--# endif -->
+
+    <section class="config-card">
+      <div class="config-head">
+        <span>Running dynamic configuration <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/traefik" target="_blank" rel="noopener" title="docker/traefik on GitHub"><code>profile-<!--# echo var="p" -->.yml</code></a></span>
+        <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
+      </div>
+      <pre class="config" id="cfg-vhost"><!--# include virtual="/config/profile-${p}.inc" --></pre>
+    </section>
+    <p class="legend"><i></i> Settings responsible for the PQC hardening</p>
+
+    <section class="explain group">
+      <h3>What each setting does</h3>
+      <dl>
+<!--# if expr="$p = a" -->
+        <div><dt><code>minVersion: VersionTLS13</code></dt><dd>TLS&nbsp;1.3 only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>curvePreferences</code></dt><dd>Key exchange groups in preference order. The hybrids <code>X25519MLKEM768</code> (what browsers send) and <code>SecP384r1MLKEM1024</code> come first, so every client with ML-KEM gets post-quantum key exchange. <code>X25519</code>, <code>CurveP384</code>, <code>CurveP256</code> are a classical fallback: clients without ML-KEM still connect, without post-quantum protection.</dd></div>
+        <div><dt>Certificate</dt><dd>ECDSA P-384. Traefik keeps <strong>one certificate per host name</strong>, so there is no RSA fallback next to it: clients that only do RSA fail.</dd></div>
+        <div><dt><code>disableSessionTickets: true</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+        <div><dt><code>rule: Host(…)</code></dt><dd>Traefik picks the TLS options by the host name (SNI) the client sends: a router <em>without</em> <code>Host()</code> silently gets the <code>default</code> options. Clients without SNI also get the <code>default</code> options, so set your profile there too (see the global settings below).</dd></div>
+        <div><dt>Not configurable</dt><dd>Go has no setting for TLS&nbsp;1.3 cipher suites (Go picks AES-128-GCM first, then AES-256-GCM and ChaCha20) or signature algorithms. <code>cipherSuites</code> only applies to TLS&nbsp;1.2.</dd></div>
+<!--# elif expr="$p = b" -->
+        <div><dt><code>minVersion: VersionTLS13</code></dt><dd>TLS&nbsp;1.3 only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>curvePreferences</code></dt><dd>Post-quantum key exchange only. <code>X25519MLKEM768</code> is what Chrome, Edge, Firefox and Safari send; <code>SecP384r1MLKEM1024</code> serves clients that offer the CNSA-strength hybrid. The only difference to Profile A: no classical group, so clients without ML-KEM fail the handshake.</dd></div>
+        <div><dt>Certificate</dt><dd>ECDSA P-384, the one certificate Traefik serves for this name. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
+        <div><dt><code>disableSessionTickets: true</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+        <div><dt><code>rule: Host(…)</code></dt><dd>Traefik picks the TLS options by the host name (SNI) the client sends: a router <em>without</em> <code>Host()</code> silently gets the <code>default</code> options. Clients without SNI also get the <code>default</code> options, so set your profile there too (see the global settings below).</dd></div>
+        <div><dt>Not configurable</dt><dd>Go has no setting for TLS&nbsp;1.3 cipher suites (Go picks AES-128-GCM first, then AES-256-GCM and ChaCha20) or signature algorithms. <code>cipherSuites</code> only applies to TLS&nbsp;1.2.</dd></div>
+<!--# elif expr="$p = c" -->
+        <div><dt><code>minVersion: VersionTLS13</code></dt><dd>TLS&nbsp;1.3 only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>curvePreferences</code></dt><dd>ML-KEM-1024 key exchange only, as the hybrid <code>SecP384r1MLKEM1024</code>. Go's <code>crypto/tls</code> (and so Traefik) has no pure <code>MLKEM1024</code>: clients that offer only the pure group fail. No <code>X25519MLKEM768</code>, so browsers fail.</dd></div>
+        <div><dt>Certificate</dt><dd>ECDSA P-384 (CNSA&nbsp;1.0 authentication). Key exchange is post-quantum, authentication not yet.</dd></div>
+        <div><dt><code>disableSessionTickets: true</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+        <div><dt><code>rule: Host(…)</code></dt><dd>Traefik picks the TLS options by the host name (SNI) the client sends: a router <em>without</em> <code>Host()</code> silently gets the <code>default</code> options. Clients without SNI also get the <code>default</code> options, so set your profile there too (see the global settings below).</dd></div>
+        <div><dt>Not configurable</dt><dd>Go has no setting for TLS&nbsp;1.3 cipher suites (Go picks AES-128-GCM first, then AES-256-GCM and ChaCha20) or signature algorithms. <code>cipherSuites</code> only applies to TLS&nbsp;1.2.</dd></div>
+<!--# else -->
+        <div><dt><code>minVersion: VersionTLS13</code></dt><dd>TLS&nbsp;1.3 only. Only TLS&nbsp;1.3 carries the hybrid ML-KEM key exchange.</dd></div>
+        <div><dt><code>curvePreferences</code></dt><dd>Hybrid <code>SecP384r1MLKEM1024</code>. The CNSA&nbsp;2.0 end state is pure <code>MLKEM1024</code>, which Go does not offer; the hybrid is allowed during the transition.</dd></div>
+        <div><dt>Certificate</dt><dd>ML-DSA-87 from the ML-DSA lab CA, the only certificate of this Traefik instance. Traefik keeps one certificate per host name, so the ML-DSA certificate cannot sit next to the P-384 one for the same name, and there is no classical fallback. Go only reads ML-DSA keys in <em>seed-only</em> form: <code>openssl pkey -in key.pem -provparam ml-dsa.output_formats=seed-only</code>.</dd></div>
+        <div><dt><code>disableSessionTickets: true</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+        <div><dt><code>rule: Host(…)</code></dt><dd>Traefik picks the TLS options by the host name (SNI) the client sends: a router <em>without</em> <code>Host()</code> silently gets the <code>default</code> options. Clients without SNI also get the <code>default</code> options, so set your profile there too (see the global settings below).</dd></div>
+        <div><dt>Not configurable</dt><dd>Go has no setting for TLS&nbsp;1.3 cipher suites (Go picks AES-128-GCM first, then AES-256-GCM and ChaCha20) or signature algorithms. <code>cipherSuites</code> only applies to TLS&nbsp;1.2.</dd></div>
+<!--# endif -->
+      </dl>
+    </section>
+
+    <section class="group" style="margin-top: 28px">
+      <h3>Lab-wide TLS settings (profiles A&ndash;C)</h3>
+      <section class="config-card">
+        <div class="config-head">
+          <span><a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/traefik/dynamic-abc/lab.yml" target="_blank" rel="noopener"><code>lab.yml</code></a>: certificate and the options for clients without a matching name</span>
+          <button class="copy" type="button" data-target="cfg-global">Copy</button>
+        </div>
+        <pre class="config" id="cfg-global"><!--# include virtual="/config/global.inc" --></pre>
+      </section>
+    </section>
+
+    <aside class="note">
+      <strong>Taken from the running server</strong>
+      This text is extracted from Traefik's dynamic configuration (file provider) when the image is built, so it always matches what
+      is running. The lab-only middleware that tells the status page its profile (<code>lab-profile-…</code>) is left out; the
+      <code>{{ env "PQC_HOSTNAME" }}</code> template fills in the public host name. Traefik does not check group names before it loads them:
+      an invalid name is only an <code>ERR</code> line in the log, and the router is dropped, so its host stops answering. Check the log after every change.
+      The files are in <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/docker/traefik" target="_blank" rel="noopener"><code>docker/traefik/</code></a>. For production, put one profile in
+      <code>tls.options.default</code>, see <a href="https://github.com/ibuetler/post-quantum-cryptography/blob/main/recommendations/traefik.md" target="_blank" rel="noopener"><code>recommendations/traefik.md</code></a>.
+    </aside>
+  </main>
+
+<!--# include virtual="/partials/footer.html" -->
+</div>
+<script src="/assets/product.js"></script>
+<script src="/assets/lab.js"></script>
+</body>
+</html>

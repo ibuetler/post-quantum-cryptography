@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# Profile D - CNSA 2.0 target (ML-DSA, hybrid ML-KEM)         port 9476
+# ---------------------------------------------------------------------------
+tls:
+  options:
+    profile-d:
+      minVersion: VersionTLS13
+      curvePreferences: [SecP384r1MLKEM1024]
+      disableSessionTickets: true
+
+http:
+  routers:
+    profile-d:
+      entryPoints: [profile-d]
+      rule: 'Host(`pqc.test`) || Host(`localhost`) || Host(`{{ env "PQC_HOSTNAME" | default "pqc.test" }}`)'
+      service: app
+      middlewares: [lab-profile-d]
+      tls:
+        options: profile-d

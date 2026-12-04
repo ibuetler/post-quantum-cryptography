@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# Profile B - Post-quantum for browsers (public websites)     port 9474
+# ---------------------------------------------------------------------------
+tls:
+  options:
+    profile-b:
+      minVersion: VersionTLS13
+      curvePreferences: [X25519MLKEM768, SecP384r1MLKEM1024]
+      disableSessionTickets: true
+
+http:
+  routers:
+    profile-b:
+      entryPoints: [profile-b]
+      rule: 'Host(`pqc.test`) || Host(`localhost`) || Host(`{{ env "PQC_HOSTNAME" | default "pqc.test" }}`)'
+      service: app
+      middlewares: [lab-profile-b]
+      tls:
+        options: profile-b

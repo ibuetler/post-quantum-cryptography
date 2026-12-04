@@ -113,6 +113,58 @@ services:
       - ./.pki:/pki:ro
     restart: unless-stopped
 
+  # Traefik, recommendations/traefik.md (ports 9473-9476). Go's crypto/tls: hybrid ML-KEM only (no pure
+  # MLKEM1024), so C and D use SecP384r1MLKEM1024. Two instances of one image: Traefik keeps one
+  # certificate per host name, and D needs the ML-DSA certificate.
+  #   https://localhost:9473  Profile A - compatible
+  #   https://localhost:9474  Profile B - post-quantum for browsers
+  #   https://localhost:9475  Profile C - strict hybrid
+  #   https://localhost:9476  Profile D - CNSA 2.0 target (ML-DSA certificate, hybrid ML-KEM-1024)
+  traefik:
+    build:
+      context: ./docker
+      dockerfile: traefik/Dockerfile
+    image: pqc-lab-traefik
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+      traefik-pages:
+        condition: service_started
+    environment:
+      PQC_HOSTNAME: ${PQC_HOSTNAME:-pqc.test}
+    ports:
+      - "${PQC_BIND:-127.0.0.1}:9473:9473"
+      - "${PQC_BIND:-127.0.0.1}:9474:9474"
+      - "${PQC_BIND:-127.0.0.1}:9475:9475"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
+  traefik-d:
+    image: pqc-lab-traefik
+    command: ["traefik", "--configFile=/etc/traefik/static-d.yml"]
+    depends_on:
+      pki:
+        condition: service_completed_successfully
+      traefik:
+        condition: service_started
+    environment:
+      PQC_HOSTNAME: ${PQC_HOSTNAME:-pqc.test}
+      PQC_HEALTH_PORT: "9476"
+    ports:
+      - "${PQC_BIND:-127.0.0.1}:9476:9476"
+    volumes:
+      - ./.pki:/pki:ro
+    restart: unless-stopped
+
+  # Status, configuration and compare pages behind both Traefik instances (not published)
+  traefik-pages:
+    build:
+      context: ./docker
+      dockerfile: traefik/pages/Dockerfile
+    image: pqc-lab-traefik-pages
+    restart: unless-stopped
+
   # Handshake test matrix (not started by "up"; run with: docker compose run --rm test).
   test:
     image: pqc-lab-tools
@@ -124,6 +176,10 @@ services:
       nginx:
         condition: service_healthy
       haproxy:
+        condition: service_healthy
+      traefik:
+        condition: service_healthy
+      traefik-d:
         condition: service_healthy
     volumes:
       - ./.pki:/pki:ro

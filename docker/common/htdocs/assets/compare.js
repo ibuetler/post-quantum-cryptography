@@ -1,6 +1,7 @@
 // PQC lab: compare page. Builds the configuration rows from /config/profile-{a,b,c,d}.tsv
 // (extracted from the running server config at image build) and highlights differences.
-// Directive names per product come from /assets/product.js (window.PQC_PRODUCT.directives).
+// Directive names per product come from /assets/product.js (window.PQC_PRODUCT.directives);
+// PQC_PRODUCT.absent overrides the text for settings the product cannot configure.
 (function () {
   var PROFILES = ['a', 'b', 'c', 'd'];
   var PRODUCT = window.PQC_PRODUCT || {};
@@ -81,7 +82,7 @@
         var td = el('td');
         var list = lists[i];
         if (!list) {
-          td.appendChild(el('span', 'absent', row.absent ? row.absent(all[p]) : 'not set'));
+          td.appendChild(el('span', 'absent', (PRODUCT.absent && PRODUCT.absent[row.key]) || (row.absent ? row.absent(all[p]) : 'not set')));
         } else {
           var wrap = el('div', 'toks');
           list.forEach(function (t) {
