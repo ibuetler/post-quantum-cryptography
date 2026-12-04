@@ -1,0 +1,100 @@
+<!--#set var="P" value="a" -->
+<!--#if expr="%{QUERY_STRING} =~ /(^|&)profile=b(&|$)/" --><!--#set var="P" value="b" -->
+<!--#elif expr="%{QUERY_STRING} =~ /(^|&)profile=c(&|$)/" --><!--#set var="P" value="c" -->
+<!--#endif -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PQC Lab &middot; Apache configuration, profile <!--#echo var="P" --></title>
+<link rel="stylesheet" href="/assets/lab.css">
+</head>
+<body>
+<div class="shell">
+
+<!--#include virtual="/partials/header.html" -->
+
+  <main>
+<!--#if expr="v('P') == 'a'" -->
+    <p class="eyebrow">Apache httpd &middot; configuration &middot; port 8443</p>
+    <h1>Profile <span>A</span></h1>
+    <p class="intro">Compatible profile for public websites: hybrid ML-KEM key exchange for every client that
+      supports it, classical fallback for the rest.</p>
+<!--#elif expr="v('P') == 'b'" -->
+    <p class="eyebrow">Apache httpd &middot; configuration &middot; port 8444</p>
+    <h1>Profile <span>B</span></h1>
+    <p class="intro">Strict CNSA transitional profile: TLS&nbsp;1.3 with ML-KEM-1024 key exchange only and
+      a classical P-384 certificate. Browsers cannot connect.</p>
+<!--#else -->
+    <p class="eyebrow">Apache httpd &middot; configuration &middot; port 8445</p>
+    <h1>Profile <span>C</span></h1>
+    <p class="intro">CNSA 2.0 target profile: pure ML-KEM-1024 key exchange and an ML-DSA-87 certificate,
+      with a P-384 certificate as fallback. Browsers cannot connect.</p>
+<!--#endif -->
+
+    <section class="config-card">
+      <div class="config-head">
+        <span>Running <code>&lt;VirtualHost&gt;</code> from <code>conf/extra/pqc-profiles.conf</code></span>
+        <button class="copy" type="button" data-target="cfg-vhost">Copy</button>
+      </div>
+      <pre class="config" id="cfg-vhost"><!--#include virtual="/config/profile-${P}.inc" --></pre>
+    </section>
+    <p class="legend"><i></i> Directives responsible for the PQC hardening</p>
+
+    <section class="explain group">
+      <h3>What each setting does</h3>
+      <dl>
+<!--#if expr="v('P') == 'a'" -->
+        <div><dt><code>SSLProtocol</code></dt><dd>Only <code>TLSv1.2</code> and <code>TLSv1.3</code>; TLS&nbsp;1.0/1.1 and SSL are off.</dd></div>
+        <div><dt><code>Groups</code></dt><dd>Key exchange order. <code>X25519MLKEM768</code> (what browsers send) and <code>SecP384r1MLKEM1024</code> are hybrids: ML-KEM plus a classical curve, so the connection is safe if either holds. <code>X25519</code>, <code>secp384r1</code>, <code>secp256r1</code> are the classical fallback for older clients.</dd></div>
+        <div><dt><code>SSLCipherSuite TLSv1.3</code></dt><dd>TLS&nbsp;1.3 suites: AES-256-GCM first, then AES-128-GCM and ChaCha20-Poly1305.</dd></div>
+        <div><dt><code>SSLCipherSuite</code></dt><dd>TLS&nbsp;1.2 suites: ECDHE key exchange with AEAD ciphers only, no CBC, no RSA key transport.</dd></div>
+        <div><dt><code>SSLCertificateFile</code> &times;&nbsp;2</dt><dd>ECDSA P-384 certificate, plus RSA-3072 for clients without ECDSA. Authentication stays classical: browsers and public CAs don't accept ML-DSA certificates yet.</dd></div>
+        <div><dt><code>SSLHonorCipherOrder off</code></dt><dd>The client picks among the allowed suites, so devices without AES hardware can choose ChaCha20.</dd></div>
+        <div><dt><code>SSLSessionTickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--#elif expr="v('P') == 'b'" -->
+        <div><dt><code>SSLProtocol</code></dt><dd><code>TLSv1.3</code> only; TLS&nbsp;1.2 clients are rejected.</dd></div>
+        <div><dt><code>Groups</code></dt><dd>ML-KEM-1024 key exchange only, as required by CNSA&nbsp;2.0. The hybrid <code>SecP384r1MLKEM1024</code> is preferred during the transition, pure <code>MLKEM1024</code> is accepted. No classical-only group, and no <code>X25519MLKEM768</code>, so browsers fail.</dd></div>
+        <div><dt><code>SSLCipherSuite TLSv1.3</code></dt><dd><code>TLS_AES_256_GCM_SHA384</code> only: AES-256 and SHA-384, the CNSA strength.</dd></div>
+        <div><dt><code>SignatureAlgorithms</code></dt><dd>Handshake signatures restricted to ECDSA P-384 and RSA-PSS, both with SHA-384.</dd></div>
+        <div><dt><code>SSLCertificateFile</code></dt><dd>ECDSA P-384 certificate (CNSA&nbsp;1.0 authentication). Key exchange is post-quantum, authentication not yet.</dd></div>
+        <div><dt><code>SSLSessionTickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--#else -->
+        <div><dt><code>SSLProtocol</code></dt><dd><code>TLSv1.3</code> only.</dd></div>
+        <div><dt><code>Groups</code></dt><dd>Pure <code>MLKEM1024</code>: the CNSA&nbsp;2.0 end state, no classical component in the key exchange. Hybrid and classical clients are rejected.</dd></div>
+        <div><dt><code>SSLCipherSuite TLSv1.3</code></dt><dd><code>TLS_AES_256_GCM_SHA384</code> only.</dd></div>
+        <div><dt><code>SignatureAlgorithms</code></dt><dd><code>mldsa87</code> preferred, so clients that can verify ML-DSA get post-quantum authentication; <code>ecdsa_secp384r1_sha384</code> as fallback.</dd></div>
+        <div><dt><code>SSLCertificateFile</code> &times;&nbsp;2</dt><dd>ML-DSA-87 certificate from the ML-DSA lab CA, plus a P-384 certificate. Apache serves the one matching the client's signature algorithms. Drop the P-384 pair for a strictly pure-PQC server.</dd></div>
+        <div><dt><code>SSLSessionTickets off</code></dt><dd>No session tickets: their key would undermine forward secrecy of resumed sessions.</dd></div>
+<!--#endif -->
+      </dl>
+    </section>
+
+    <section class="group" style="margin-top: 28px">
+      <h3>Global settings (all profiles)</h3>
+      <section class="config-card">
+        <div class="config-head">
+          <span>Server context, outside the <code>&lt;VirtualHost&gt;</code> blocks</span>
+          <button class="copy" type="button" data-target="cfg-global">Copy</button>
+        </div>
+        <pre class="config" id="cfg-global"><!--#include virtual="/config/global.inc" --></pre>
+      </section>
+    </section>
+
+    <aside class="note">
+      <strong>Taken from the running server</strong>
+      This text is extracted from the Apache configuration when the image is built, so it always matches what
+      is running. Lab-only lines for this status page (<code>DocumentRoot</code>, <code>SetEnv</code>) are left out.
+      For production, use the profile as a global drop-in file, see <code>recommendations/apache.md</code>.
+    </aside>
+  </main>
+
+  <footer>
+    <span>PQC Lab &middot; recommendations/apache.md</span>
+    <span>Self-signed lab PKI &middot; not for production</span>
+  </footer>
+</div>
+<script src="/assets/lab.js"></script>
+</body>
+</html>
