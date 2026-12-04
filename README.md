@@ -37,9 +37,29 @@ Related: [NSA Post-Quantum Cryptography Resource Hub](https://www.nsa.gov/cybers
 
 ### Notes on PP-26-4956
 
-Six actions, quickest wins first: inventory cryptography → TLS 1.3 with approved
-profiles → PQC CAs / roots of trust → reissue certificates and re-sign code →
-update software/firmware to enable PQC → isolate and monitor what cannot be upgraded.
+The advisory lists six actions, ordered so the quickest, broadest-reach wins come first:
+
+1. **Inventory where cryptography is used.** Cover TLS, IPsec, SSH, PKI, code signing,
+   Wi-Fi and identity credentials. Record the algorithms used for key establishment,
+   signatures and certificates, and flag anything not approved under CNSA 2.0 or 1.0.
+   Note product, version, owner and where each algorithm is used.
+2. **Move TLS services to TLS 1.3 with approved crypto profiles.** Enable PQC where
+   available (hybrid key exchange per the IETF spec), otherwise use the strongest
+   approved classical options. Remove weak curves and deprecated DH groups. Use TLS 1.2
+   with CNSA 1.0 only where 1.3 is impossible, and record servers that can do neither.
+3. **Stand up PQC certificate authorities and roots of trust.** Build or obtain from
+   providers the CA infrastructure that can process PQC, with RSA 3072 or P-384 as the
+   base for roots in the meantime.
+4. **Replace or reconfigure certificates, PKI and code signing.** Reissue certificates
+   that use deprecated algorithms, re-sign software, firmware and update packages,
+   remove old trust anchors, and track who owns each certificate and signing process.
+5. **Update and upgrade software and firmware to enable PQC.** Apply vendor updates,
+   prioritising widely deployed, internet-facing and shared systems; test first. Then
+   configure products to use only the approved profile, and ask vendors about PQC
+   readiness where no update exists.
+6. **Triage non-upgradable systems and detect residual weak cryptography.** Write a
+   mitigation plan (product, algorithm, criticality, path forward), use CNSA 1.0 as an
+   interim step, isolate the systems, and monitor live traffic for legacy cryptography.
 
 Known issues in the published v1.0 (verified identical to NSA's copy):
 
