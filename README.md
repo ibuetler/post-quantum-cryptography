@@ -7,16 +7,49 @@ reverse proxies and load balancers such as Apache httpd, NGINX, Traefik, HAProxy
 The goal is to turn advisories and standards (NSA, CISA, NIST, BSI, NCSC, IETF …) into
 concrete, tested settings that an operator can apply and verify.
 
+## Live test site
+
+**[post-quantum-crypto.hacking-lab.com](https://post-quantum-crypto.hacking-lab.com)** runs the lab from this repository on the
+internet. The landing page explains the background and links to every test environment;
+each environment runs the same four hardening profiles:
+
+| Profile | Apache httpd | Browsers |
+|---------|--------------|----------|
+| A – Compatible (hybrid ML-KEM first, classical fallback) | [:9443](https://post-quantum-crypto.hacking-lab.com:9443/) | yes |
+| B – Post-quantum for browsers (hybrid ML-KEM only) | [:9444](https://post-quantum-crypto.hacking-lab.com:9444/) | yes |
+| C – Strict hybrid (ML-KEM-1024 only) | [:9445](https://post-quantum-crypto.hacking-lab.com:9445/) | no, needs OpenSSL ≥ 3.5 |
+| D – CNSA 2.0 target (ML-KEM-1024 + ML-DSA-87) | [:9446](https://post-quantum-crypto.hacking-lab.com:9446/) | no, needs OpenSSL ≥ 3.5 |
+
+[Compare profiles](https://post-quantum-crypto.hacking-lab.com:9443/compare.shtml) ·
+[Apache configuration](https://post-quantum-crypto.hacking-lab.com:9443/config.shtml?profile=b) ·
+NGINX, Traefik, HAProxy and Caddy follow.
+
+The test servers use the self-signed lab CA, so browsers warn on the first visit. Download the CA
+from the landing page ([`ca-p384.crt`](https://post-quantum-crypto.hacking-lab.com/ca/ca-p384.crt) for A–C,
+[`ca-bundle.crt`](https://post-quantum-crypto.hacking-lab.com/ca/ca-bundle.crt) for D's ML-DSA certificate) and pass it to OpenSSL:
+
+```bash
+curl -sO https://post-quantum-crypto.hacking-lab.com/ca/ca-p384.crt
+```
+
+```bash
+echo | openssl s_client -connect post-quantum-crypto.hacking-lab.com:9444 -CAfile ca-p384.crt -groups X25519MLKEM768 -brief
+```
+
+Look for `Negotiated TLS1.3 group: X25519MLKEM768`; with `-groups X25519` the same port rejects the handshake.
+
 ## Repository layout
 
 ```
 .
 ├── README.md
-├── docker-compose.yml   # local PQC lab: all tested configs, one command
+├── SHA256SUMS           # hashes of the collected source documents
+├── docker-compose.yml   # PQC lab: all tested configs, one command
+├── docker-compose.traefik.yml  # optional: publish the landing page through Traefik
 ├── docker/
-│   ├── tools/           # lab PKI generator + handshake tests (OpenSSL 3.5)
+│   ├── tools/           # lab PKI generator + handshake test matrix (OpenSSL 3.5)
 │   ├── landing/         # landing page (nginx, port 80) linking all test environments
-│   └── apache/          # Apache httpd with profiles A, B, C, D
+│   └── apache/          # Apache httpd with profiles A, B, C, D + status/config/compare pages
 ├── YYYY-MM-DD/          # source documents, filed by the date they were collected
 │   └── <document>.pdf
 └── recommendations/     # one file per product
@@ -29,7 +62,7 @@ concrete, tested settings that an operator can apply and verify.
 
 ## Local PQC lab
 
-Every tested configuration runs locally with Docker, including a self-signed lab PKI
+The same lab as on the live test site. Every tested configuration runs locally with Docker, including a self-signed lab PKI
 (ECDSA P-384 and ML-DSA-87 root CAs and server certificates):
 
 ```bash
@@ -41,7 +74,7 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 
 | URL | Server | Profile |
 |-----|--------|---------|
-| http://localhost:8080 | Landing page | Context and links to every test environment |
+| http://localhost:8080 | Landing page | Context, links to every test environment, lab CA download |
 | https://localhost:9443 | Apache | A – Compatible (hybrid ML-KEM first, classical fallback; browsers work) |
 | https://localhost:9444 | Apache | B – Post-quantum for browsers (hybrid ML-KEM only; browsers work) |
 | https://localhost:9445 | Apache | C – Strict hybrid (ML-KEM-1024 only) |
@@ -54,9 +87,11 @@ Each profile's menu also links to its **Apache configuration** page
 (https://localhost:9443/config.shtml?profile=a, `b`, `c`, `d`), which shows the running `<VirtualHost>`
 block with the PQC directives highlighted and explained. It is extracted from the config at image build.
 **Compare profiles** (https://localhost:9443/compare.shtml) puts A, B, C and D side by side and
-highlights every setting that differs.
+highlights every setting that differs. File names on these pages link to the files in this repository,
+and the PQC Lab logo leads back to the landing page.
 
-Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
+Run the handshake test matrix (27 cases: expected groups and signature algorithms where a profile
+should connect, rejections where it shouldn't; exit code = number of failures):
 
 ```bash
 docker compose run --rm test
@@ -100,7 +135,11 @@ Then recreate the PKI so the certificate carries the hostname, and start:
 docker compose run --rm pki --force && docker compose up -d --build
 ```
 
-Open ports 9443–9446/tcp in the host firewall. Put the landing page behind your TLS reverse proxy
+Open ports 9443–9446/tcp in the host firewall. The test servers still use the self-signed lab CA,
+so clients need `ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
+distribute the CA key, and never use the lab PKI for anything but testing.
+
+Put the landing page behind your TLS reverse proxy
 (for example Traefik) as the site's root: it listens on container port 80, published on
 `127.0.0.1:8080` (change with `PQC_LANDING_BIND` and `PQC_LANDING_PORT`). It also serves the lab's
 public CA certificates at `/ca/ca-p384.crt` and `/ca/ca-bundle.crt` (never the keys).
@@ -117,10 +156,7 @@ PQC_TRAEFIK_ENTRYPOINT=websecure      # default: websecure
 
 Traefik serves `https://$PQC_HOSTNAME/` with its own certificate. The Apache ports stay direct:
 routing them through Traefik would make Traefik, not Apache, the TLS endpoint.
-
-The certificate is still from the self-signed lab CA,
-so clients need `.pki/ca-p384.crt` (or `ca-bundle.crt` for Profile D's ML-DSA certificate). Never
-distribute the CA key, and never use the lab PKI for anything but testing.
+This is how the [live test site](#live-test-site) runs.
 
 Other commands:
 
@@ -199,8 +235,10 @@ For each product, `recommendations/<product>.md` should answer:
    TLS 1.2 only as a documented legacy exception with CNSA 1.0 algorithms. AES-256-GCM / SHA-384.
 4. **Certificates**: what the product supports today (ECDSA P-384, RSA ≥ 3072) and the status
    of ML-DSA certificates.
-5. **Profiles**: a *browser* profile (public websites, post-quantum only) and a *strict* profile (CNSA-aligned,
-   internal or national-security systems).
+5. **Profiles**: the same four for every product, from most compatible to strictest:
+   A *Compatible* (hybrid ML-KEM preferred, classical fallback), B *Post-quantum for browsers*
+   (hybrid ML-KEM only), C *Strict hybrid* (ML-KEM-1024, CNSA 2.0 key establishment) and
+   D *CNSA 2.0 target* (pure ML-KEM-1024 and ML-DSA-87 certificates).
 6. **Verification**: commands to confirm the negotiated group, e.g.
    `openssl s_client -groups X25519MLKEM768 -connect host:443` with OpenSSL ≥ 3.5,
    and browser developer tools.
@@ -211,7 +249,7 @@ Every recommendation should cite its source and say which version it was tested 
 
 | Product | Recommendation | Tested | Lab |
 |---------|----------------|--------|-----|
-| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 9443–9446 |
+| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 | ports 9443–9446 · [live](https://post-quantum-crypto.hacking-lab.com:9443/) |
 | NGINX | planned | – | – |
 | Traefik | planned | – | – |
 | HAProxy | planned | – | – |
