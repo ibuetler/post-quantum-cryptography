@@ -47,6 +47,9 @@ On first start the `pki` service creates the CAs, certificates and keys in `./.p
 Each page shows the TLS details of your own connection (protocol, cipher suite, certificate
 actually served, OpenSSL version) from Apache's `mod_ssl` variables. `mod_ssl` cannot report the
 key exchange group, so check that in the browser's DevTools or with `openssl s_client`.
+Each profile's menu also links to its **Apache configuration** page
+(https://localhost:8443/config.shtml?profile=a, `b`, `c`), which shows the running `<VirtualHost>`
+block with the PQC directives highlighted and explained. It is extracted from the config at image build.
 
 Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
 

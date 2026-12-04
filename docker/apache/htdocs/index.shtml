@@ -4,110 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PQC Lab &middot; Apache profile <!--#echo var="PQC_PROFILE" --></title>
-<style>
-  /* Palette and rhythm follow the hacking-lab.com "cyber-brand" theme (dark default, light via OS setting). */
-  :root {
-    color-scheme: dark;
-    --bg: #0c1222; --panel: #151f34; --soft: #111a2d; --text: #f2f5fc; --muted: #b0bdd1;
-    --line: #2b3951; --accent: #74e4cb; --violet: #b6a4ff; --ink-on-accent: #082b28;
-    --ok: #46b98b; --warn: #dba431; --info: #8595ed;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      color-scheme: light;
-      --bg: #fafbff; --panel: #fff; --soft: #f0f3fc; --text: #18253c; --muted: #4e607c;
-      --line: #d0d9e9; --accent: #096f66; --violet: #6a4bba; --ink-on-accent: #fff;
-      --ok: #16835e; --warn: #966600; --info: #5865c7;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; color: var(--text); font: 16px/1.7 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    background: radial-gradient(ellipse at 85% 13%, #7153aa12, transparent 38%), var(--bg);
-    min-height: 100vh;
-  }
-  .shell { max-width: 960px; margin: 0 auto; padding: 0 44px 64px; }
-  code, .mono { font: 13px/1.6 ui-monospace, 'SF Mono', Menlo, monospace; }
-
-  /* Header */
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 26px 0; }
-  .wordmark { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.2px; }
-  .wordmark-mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-    background: linear-gradient(135deg, var(--accent), var(--violet)); color: var(--ink-on-accent); font: 700 12px/1 ui-monospace, monospace; }
-  .profiles { display: flex; gap: 6px; padding: 4px; background: var(--soft); border-radius: 999px; }
-  .profiles a { padding: 6px 14px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 550; }
-  .profiles a:hover { color: var(--accent); }
-  .profiles a[aria-current] { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px #0003; }
-
-  /* Heading */
-  .eyebrow { margin: 40px 0 0; font-size: 11px; line-height: 1.6; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; color: var(--violet); }
-  h1 { font-size: clamp(38px, 5vw, 60px); font-weight: 600; line-height: 1.12; letter-spacing: -2.2px; margin: 14px 0 12px; }
-  h1 span { color: var(--accent); }
-  .intro { font-size: 18px; line-height: 1.8; color: var(--muted); max-width: 650px; margin: 0 0 32px; }
-
-  /* Overview card (status-page style) */
-  .overview { padding: 28px 32px; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 16px; background: var(--panel); margin-bottom: 22px; }
-  .overview-heading { display: flex; align-items: center; gap: 14px; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex-shrink: 0;
-    box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 14%, transparent); }
-  .state-ok { color: var(--ok); } .state-warn { color: var(--warn); }
-  .overview h2 { font-size: 21px; letter-spacing: -.4px; margin: 0; font-weight: 600; color: var(--text); }
-  .overview p { margin: 10px 0 0 26px; color: var(--muted); font-size: 14px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0 26px; }
-  .chip { font: 12px/1.6 ui-monospace, monospace; padding: 4px 10px; border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 9%, var(--panel)); color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
-
-  /* Detail groups */
-  .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  .group { min-width: 0; }
-  .group.wide { grid-column: 1 / -1; }
-  .group > h3 { font-size: 13px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 18px 0 10px; }
-  dl { margin: 0; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 16px; background: var(--panel); overflow: hidden; }
-  dl > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 13px 22px; }
-  dl > div + div { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
-  dt { color: var(--violet); font-size: 13px; font-weight: 550; }
-  dd { margin: 0; overflow-wrap: anywhere; line-height: 1.5; }
-  dd code { font-size: 12.5px; line-height: 1.5; }
-  dd .na { color: var(--muted); font-style: italic; font-size: 14px; }
-
-  /* Callout */
-  .note { margin: 28px 0 0; padding: 20px 24px; border-radius: 16px; font-size: 14px; color: var(--muted);
-    background: color-mix(in srgb, var(--violet) 7%, var(--soft)); border: 1px solid color-mix(in srgb, var(--violet) 22%, var(--line)); }
-  .note strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 15px; }
-  .note code { color: var(--accent); }
-
-  details { margin-top: 22px; font-size: 13px; color: var(--muted); }
-  summary { cursor: pointer; width: fit-content; }
-  summary:focus-visible, .profiles a:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
-  pre { margin: 10px 0 0; padding: 16px 18px; max-height: 360px; overflow: auto; background: var(--soft);
-    border: 1px solid var(--line); border-radius: 12px; font: 12px/1.6 ui-monospace, monospace; color: var(--text); }
-
-  footer { margin-top: 48px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-
-  @media (max-width: 760px) {
-    .shell { padding: 0 22px 48px; }
-    .topbar { flex-direction: column; align-items: flex-start; }
-    .groups { grid-template-columns: 1fr; }
-    dl > div { grid-template-columns: 1fr; gap: 2px; padding: 12px 18px; }
-    .overview { padding: 24px; }
-    .overview p, .chips { margin-left: 0; }
-    h1 { letter-spacing: -1.4px; }
-  }
-</style>
+<link rel="stylesheet" href="/assets/lab.css">
 </head>
 <body>
 <div class="shell">
 
-  <header class="topbar">
-    <div class="wordmark"><span class="wordmark-mark">PQ</span> PQC Lab</div>
-    <nav class="profiles" aria-label="Profiles">
-      <a data-port="8443" href="#" title="Compatible: browsers connect">Profile A</a>
-      <a data-port="8444" href="#" title="Strict hybrid: browsers cannot connect">Profile B</a>
-      <a data-port="8445" href="#" title="CNSA 2.0 target: browsers cannot connect">Profile C</a>
-    </nav>
-  </header>
+<!--#include virtual="/partials/header.html" -->
 
   <main>
     <p class="eyebrow">Apache httpd &middot; port <!--#echo var="SERVER_PORT" --></p>
@@ -169,7 +71,7 @@
       with OpenSSL&nbsp;3.5+.
     </aside>
 
-    <details>
+    <details class="env">
       <summary>All environment variables</summary>
       <pre><!--#printenv --></pre>
     </details>
@@ -181,16 +83,6 @@
   </footer>
 </div>
 
-<script>
-  // Profile switcher: same host, other port; highlight the current one.
-  document.querySelectorAll('.profiles a').forEach(function (a) {
-    a.href = 'https://' + location.hostname + ':' + a.dataset.port + '/';
-    if (a.dataset.port === location.port) a.setAttribute('aria-current', 'page');
-  });
-  // Amber dot for anything older than TLS 1.3.
-  if (document.getElementById('proto').textContent.trim() !== 'TLSv1.3') {
-    document.getElementById('proto-dot').className = 'dot state-warn';
-  }
-</script>
+<script src="/assets/lab.js"></script>
 </body>
 </html>

@@ -3,10 +3,11 @@
 FROM httpd:2.4
 
 COPY pqc-profiles.conf /usr/local/apache2/conf/extra/pqc-profiles.conf
-
 COPY htdocs/ /usr/local/apache2/htdocs/pqc/
+COPY extract-config.sh /usr/local/bin/extract-config
 
-RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf
+RUN echo "Include conf/extra/pqc-profiles.conf" >> /usr/local/apache2/conf/httpd.conf \
+ && sh /usr/local/bin/extract-config /usr/local/apache2/conf/extra/pqc-profiles.conf /usr/local/apache2/htdocs/pqc/config
 
 EXPOSE 8443 8444 8445
 
