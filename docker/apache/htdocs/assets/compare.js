@@ -1,0 +1,119 @@
+// PQC lab: compare page. Builds the configuration rows from /config/profile-{a,b,c}.tsv
+// (extracted from the running Apache config at image build) and highlights differences.
+(function () {
+  var PROFILES = ['a', 'b', 'c'];
+
+  var CERT_NAMES = { 'server-p384.crt': 'ECDSA P-384', 'server-rsa3072.crt': 'RSA 3072', 'server-mldsa87.crt': 'ML-DSA-87' };
+
+  // Row definitions: key in the TSV, label, how to split into tokens, text when the directive is absent.
+  var ROWS = [
+    { key: 'protocol', label: 'TLS versions', directive: 'SSLProtocol',
+      tokens: function (v) { return v.split(/\s+/).filter(function (t) { return t.charAt(0) === '+'; }).map(function (t) { return t.slice(1).replace('TLSv', 'TLS '); }); } },
+    { key: 'groups', label: 'Key exchange groups', directive: 'SSLOpenSSLConfCmd Groups', note: 'in preference order',
+      tokens: function (v) { return v.split(':'); } },
+    { key: 'tls13', label: 'TLS 1.3 cipher suites', directive: 'SSLCipherSuite TLSv1.3',
+      tokens: function (v) { return v.split(':'); } },
+    { key: 'tls12', label: 'TLS 1.2 cipher suites', directive: 'SSLCipherSuite',
+      tokens: function (v) { return v.split(':'); },
+      absent: function (data) { return /TLS 1\.2/.test((data.protocol || []).join(' ')) ? 'not set (OpenSSL default)' : 'not used (TLS 1.2 disabled)'; } },
+    { key: 'sigalgs', label: 'Signature algorithms', directive: 'SSLOpenSSLConfCmd SignatureAlgorithms',
+      tokens: function (v) { return v.split(':'); },
+      absent: function () { return 'not restricted (OpenSSL default)'; } },
+    { key: 'cert', label: 'Certificates', directive: 'SSLCertificateFile', multi: true,
+      tokens: function (v) { var f = v.split('/').pop(); return [CERT_NAMES[f] || f]; } },
+    { key: 'order', label: 'Server cipher order', directive: 'SSLHonorCipherOrder',
+      tokens: function (v) { return [v]; },
+      absent: function () { return 'off (Apache default)'; },
+      // Not setting it means "off", so an absent value is compared as "off".
+      effective: ['off'] },
+    { key: 'tickets', label: 'Session tickets', directive: 'SSLSessionTickets',
+      tokens: function (v) { return [v]; } }
+  ];
+
+  function isPQ(token) { return /MLKEM|ML-DSA|mldsa/i.test(token); }
+
+  function parse(tsv) {
+    var raw = {};
+    tsv.split('\n').forEach(function (line) {
+      var i = line.indexOf('\t');
+      if (i < 0) return;
+      var k = line.slice(0, i), v = line.slice(i + 1).trim();
+      (raw[k] = raw[k] || []).push(v);
+    });
+    var data = {};
+    ROWS.forEach(function (row) {
+      if (!raw[row.key]) return;
+      data[row.key] = raw[row.key].reduce(function (acc, v) { return acc.concat(row.tokens(v)); }, []);
+    });
+    return data;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function render(all) {
+    var body = document.getElementById('config-rows');
+    body.querySelectorAll('tr:not(.section)').forEach(function (tr) { tr.remove(); });
+
+    ROWS.forEach(function (row) {
+      var lists = PROFILES.map(function (p) { return all[p][row.key] || null; });
+      var eff = lists.map(function (l) { return l || row.effective || null; });
+      var keys = eff.map(function (l) { return l ? l.join('|') : '-'; });
+      var differs = keys.some(function (k) { return k !== keys[0]; });
+      // A token is "common" when every profile has it; everything else is highlighted.
+      var common = function (t) { return eff.every(function (l) { return l && l.indexOf(t) >= 0; }); };
+
+      var tr = el('tr', differs ? 'differs' : 'same');
+      var th = el('th');
+      th.appendChild(document.createTextNode(row.label));
+      th.appendChild(el('small', null, row.directive + (row.note ? ' · ' + row.note : '')));
+      tr.appendChild(th);
+
+      PROFILES.forEach(function (p, i) {
+        var td = el('td');
+        var list = lists[i];
+        if (!list) {
+          td.appendChild(el('span', 'absent', row.absent ? row.absent(all[p]) : 'not set'));
+        } else {
+          var wrap = el('div', 'toks');
+          list.forEach(function (t) {
+            var chip = el('span', 'tok' + (common(t) ? '' : ' diff') + (isPQ(t) ? ' pq' : ''));
+            if (isPQ(t)) chip.appendChild(el('b', null, 'PQ'));
+            chip.appendChild(document.createTextNode(t));
+            wrap.appendChild(chip);
+          });
+          td.appendChild(wrap);
+        }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
+  // Profile column headers link to each profile's configuration page.
+  document.querySelectorAll('[data-cfg]').forEach(function (a) {
+    a.href = '/config.shtml?profile=' + a.dataset.cfg;
+  });
+
+  var toggle = document.getElementById('only-diff');
+  toggle.addEventListener('change', function () {
+    document.getElementById('compare').classList.toggle('only-diff', toggle.checked);
+  });
+
+  Promise.all(PROFILES.map(function (p) {
+    return fetch('/config/profile-' + p + '.tsv', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('profile-' + p + '.tsv: HTTP ' + r.status);
+      return r.text();
+    });
+  })).then(function (texts) {
+    var all = {};
+    PROFILES.forEach(function (p, i) { all[p] = parse(texts[i]); });
+    render(all);
+  }).catch(function (err) {
+    document.querySelector('#config-rows .loading').textContent = 'Could not load configuration: ' + err.message;
+  });
+})();

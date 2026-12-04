@@ -17,8 +17,22 @@ for p in A B C; do
         on && /^# -+$/            { next }
         on                        { print }
         on && /^<\/VirtualHost>/  { exit }
-    ' "$CONF" | grep -vE '^\s*(DocumentRoot|SetEnv)\b' | esc > "$OUT/profile-$lower.inc"
-    [ -s "$OUT/profile-$lower.inc" ] || { echo "extract-config: no block for profile $p" >&2; exit 1; }
+    ' "$CONF" | grep -vE '^\s*(DocumentRoot|SetEnv)\b' > "$OUT/profile-$lower.raw"
+    [ -s "$OUT/profile-$lower.raw" ] || { echo "extract-config: no block for profile $p" >&2; exit 1; }
+    esc < "$OUT/profile-$lower.raw" > "$OUT/profile-$lower.inc"
+
+    # Settings as "key<TAB>value" lines for the compare page
+    awk '
+        $1 == "SSLProtocol"                                   { $1 = ""; print "protocol\t" substr($0, 2) }
+        $1 == "SSLOpenSSLConfCmd" && $2 == "Groups"            { print "groups\t" $3 }
+        $1 == "SSLOpenSSLConfCmd" && $2 == "SignatureAlgorithms" { print "sigalgs\t" $3 }
+        $1 == "SSLCipherSuite" && $2 == "TLSv1.3"             { print "tls13\t" $3 }
+        $1 == "SSLCipherSuite" && $2 != "TLSv1.3"             { print "tls12\t" $2 }
+        $1 == "SSLCertificateFile"                            { print "cert\t" $2 }
+        $1 == "SSLHonorCipherOrder"                           { print "order\t" $2 }
+        $1 == "SSLSessionTickets"                             { print "tickets\t" $2 }
+    ' "$OUT/profile-$lower.raw" > "$OUT/profile-$lower.tsv"
+    rm "$OUT/profile-$lower.raw"
 done
 
 # Global directives that every profile depends on

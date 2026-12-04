@@ -115,6 +115,46 @@
   .explain dd { color: var(--muted); font-size: 14px; line-height: 1.6; }
   .explain dd code { color: var(--text); }
 
+  /* Compare button in the header */
+  .compare-link { display: flex; align-items: center; padding: 6px 14px; border-radius: 999px; margin-left: 4px;
+    font-size: 13px; font-weight: 600; text-decoration: none; color: var(--ink-on-accent); background: var(--accent); }
+  .compare-link:hover { filter: brightness(1.08); }
+  .compare-link[aria-current] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .compare-link:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+
+  /* Compare page */
+  .compare-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 0 0 14px; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .switch input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .compare-wrap { overflow-x: auto; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 16px; background: var(--panel); }
+  table.compare { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+  .compare th, .compare td { text-align: left; vertical-align: top; padding: 14px 16px; border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+  .compare thead th { border-top: 0; font-size: 15px; font-weight: 600; background: var(--soft); width: 27%; }
+  .compare thead th.corner { width: 19%; color: var(--muted); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; vertical-align: bottom; }
+  .compare thead a { color: var(--text); text-decoration: none; }
+  .compare thead a:hover { color: var(--accent); }
+  .compare thead small, .compare tbody th small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .compare tbody th small { font-family: ui-monospace, monospace; font-size: 11px; }
+  .compare tbody th { font-weight: 550; color: var(--text); position: relative; }
+  .compare tr.differs > th::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--violet); }
+  .compare tr.same > th { color: var(--muted); }
+  .compare tr.section th { background: var(--soft); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--violet); padding: 10px 16px; }
+  .compare tr.section th small { display: inline; margin-left: 8px; letter-spacing: 0; text-transform: none; font-family: inherit; }
+  .compare.only-diff tr.same { display: none; }
+  .compare .loading { color: var(--muted); font-style: italic; }
+  .toks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tok { display: inline-flex; align-items: center; gap: 5px; font: 12px/1.5 ui-monospace, monospace; padding: 2px 8px; border-radius: 6px;
+    background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+  .tok.diff { background: color-mix(in srgb, var(--accent) 11%, var(--panel)); color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .tok b { font: 700 9px/1 system-ui, sans-serif; letter-spacing: .5px; padding: 2px 4px; border-radius: 3px; background: var(--violet); color: var(--panel); }
+  .absent { color: var(--muted); font-style: italic; font-size: 13px; }
+  .verdict { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; }
+  .verdict.yes { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .verdict.no { color: #e96279; background: color-mix(in srgb, #e96279 13%, transparent); }
+  .verdict.part { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .hint { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
   @media (max-width: 760px) {
     .menu-panel { right: auto; left: 0; }
     .explain dl > div { grid-template-columns: 1fr; }

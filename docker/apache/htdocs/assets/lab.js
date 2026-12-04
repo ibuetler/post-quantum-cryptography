@@ -5,11 +5,18 @@
   var host = location.hostname;
   var params = new URLSearchParams(location.search);
   var onConfig = location.pathname.indexOf('/config') === 0;
+  var onCompare = location.pathname.indexOf('/compare') === 0;
   var current = onConfig ? (params.get('profile') || 'a') : null;
+
+  var compare = document.querySelector('[data-kind=compare]');
+  if (compare) {
+    compare.href = 'https://' + host + ':' + CONFIG_PORT + '/compare.shtml';
+    if (onCompare) compare.setAttribute('aria-current', 'page');
+  }
 
   document.querySelectorAll('.menu').forEach(function (menu) {
     var p = menu.dataset.profile, port = menu.dataset.port;
-    if (!onConfig && port === location.port) current = p;
+    if (!onConfig && !onCompare && port === location.port) current = p;
     menu.querySelector('[data-kind=status]').href = 'https://' + host + ':' + port + '/';
     menu.querySelector('[data-kind=config]').href = 'https://' + host + ':' + CONFIG_PORT + '/config.shtml?profile=' + p;
   });

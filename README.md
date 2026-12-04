@@ -50,6 +50,8 @@ key exchange group, so check that in the browser's DevTools or with `openssl s_c
 Each profile's menu also links to its **Apache configuration** page
 (https://localhost:8443/config.shtml?profile=a, `b`, `c`), which shows the running `<VirtualHost>`
 block with the PQC directives highlighted and explained. It is extracted from the config at image build.
+**Compare profiles** (https://localhost:8443/compare.shtml) puts A, B and C side by side and
+highlights every setting that differs.
 
 Run the handshake test matrix (expects PQC groups where they should be, rejections where they shouldn't):
 
