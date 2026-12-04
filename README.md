@@ -104,7 +104,7 @@ Every recommendation should cite its source and say which version it was tested 
 
 | Product | Recommendation | Tested |
 |---------|----------------|--------|
-| Apache httpd | planned | – |
+| Apache httpd | [recommendations/apache.md](recommendations/apache.md) | 2.4.71 / OpenSSL 3.5.9 |
 | NGINX | planned | – |
 | Traefik | planned | – |
 | HAProxy | planned | – |
